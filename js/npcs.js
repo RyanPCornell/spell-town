@@ -81,7 +81,7 @@ export async function ensureNPC(id) {
   if (live[id]) return live[id].root; const n = NPCS[id];
   if (live[id + '_p']) return live[id + '_p'];
   const pr = (async () => {
-    const root = await makeVRMPerson(ART + 'vrm/' + n.vrm + '.vrm?v=2', { smile: n.smile ?? 0.25, scale: n.scale });
+    const root = await makeVRMPerson(ART + 'vrm/' + n.vrm + '.vrm?v=2', { smile: n.smile ?? 0.25, scale: n.scale, texMax: 512 });
     const m = root.userData.model;
     if (n.tint) { if (n.tint.hair) tint(m, /Hair/i, n.tint.hair); if (n.tint.top) tint(m, /Tops|Onepiece/, n.tint.top); if (n.tint.bottom) tint(m, /Bottoms/, n.tint.bottom); }
     // a name over the head, shown when you are close
@@ -92,7 +92,7 @@ export async function ensureNPC(id) {
   })();
   live[id + '_p'] = pr; return pr;
 }
-function drop(id) { const L = live[id]; if (!L) return; L.root.removeFromParent(); L.root.dispose && L.root.dispose(); delete live[id]; }
+function drop(id) { const L = live[id]; if (!L) return; L.root.removeFromParent(); L.root.dispose && L.root.dispose(); const lab = L.root.userData.label; if (lab) { lab.material.map.dispose(); lab.material.dispose(); } delete live[id]; }
 
 export function nearestNPC(maxD = 3.2) {
   let best = null, bd = maxD;

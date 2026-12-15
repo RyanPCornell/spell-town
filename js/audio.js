@@ -51,13 +51,20 @@ const OWN = new Set(['bakery', 'toyshop', 'library', 'potions', 'harbor', 'inn']
 const LEVEL = { bakery: 0.7, toyshop: 0.65, library: 0.7, potions: 0.75, harbor: 0.75, inn: 0.7,  theme: 0.9, hall: 0.85, journey: 0.8, mystery: 0.95, home: 0.85, unspeller: 0.95, farewell: 0.85, maple: 0.6, porch: 0.62, battle: 0.9, forest: 0.9, match: 0.85, memory: 0.85 };
 let mctx = null, bus = null, cur = null, want = null, ducked = false; const buf = {}, loading = {};
 function mEnsure() { if (!mctx) { mctx = ac(); bus = mctx.createGain(); bus.gain.value = G.settings.music ? 0.55 : 0; bus.connect(mctx.destination); } return mctx; }
-function mLoad(n) { if (buf[n]) return Promise.resolve(buf[n]); if (!loading[n]) loading[n] = fetch(OWN.has(n) ? `music/${n}.m4a?v=1` : `${ART}music/${n}.m4a?v=1`).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => mEnsure().decodeAudioData(a, ok, no))).then(b => (buf[n] = b)); return loading[n]; }
+// Decoded music is big (15 to 30 MB a track), so only the track that is playing stays decoded. The compressed file
+// (about 1 MB) is kept, so coming back to a place only costs a quick decode.
+const raw = {};
+function mLoad(n) { if (buf[n]) return Promise.resolve(buf[n]);
+  if (!loading[n]) loading[n] = (raw[n] ? Promise.resolve(raw[n]) : fetch(OWN.has(n) ? `music/${n}.m4a?v=1` : `${ART}music/${n}.m4a?v=1`).then(r => r.arrayBuffer()).then(a => (raw[n] = a)))
+    .then(a => new Promise((ok, no) => mEnsure().decodeAudioData(a.slice(0), ok, no))).then(b => { buf[n] = b; delete loading[n]; return b; }, e => { delete loading[n]; throw e; });
+  return loading[n]; }
+function forget(keep) { for (const k in buf) if (k !== keep) delete buf[k]; }
 function lvl(n) { return (LEVEL[n] || 0.8) * (ducked ? 0.35 : 1); }
 export const music = {
   async cue(n, fade = 2.5) { want = n; if (!mctx) return; if (cur && cur.n === n) return;
     if (cur) { const c = cur; c.g.gain.cancelScheduledValues(mctx.currentTime); c.g.gain.setValueAtTime(c.g.gain.value, mctx.currentTime); c.g.gain.linearRampToValueAtTime(0, mctx.currentTime + fade); setTimeout(() => { try { c.s.stop(); } catch (e) {} }, fade * 1000 + 100); cur = null; }
     if (!n) return; let b; try { b = await mLoad(n); } catch (e) { return; } if (want !== n) return;
-    const s = mctx.createBufferSource(), g = mctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(bus); s.start(); g.gain.linearRampToValueAtTime(lvl(n), mctx.currentTime + fade); cur = { n, s, g }; },
+    const s = mctx.createBufferSource(), g = mctx.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(bus); s.start(); g.gain.linearRampToValueAtTime(lvl(n), mctx.currentTime + fade); cur = { n, s, g }; setTimeout(() => { if (cur && cur.n === n) forget(n); }, fade * 1000 + 300); },
   start() { mEnsure(); if (want) { const w = want; want = null; this.cue(w); } },
   duck(on) { ducked = on; if (cur) cur.g.gain.linearRampToValueAtTime(lvl(cur.n), mctx.currentTime + 0.6); },
   setOn(on) { if (bus) bus.gain.linearRampToValueAtTime(on ? 0.55 : 0, mctx.currentTime + 0.4); },

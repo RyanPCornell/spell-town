@@ -78,6 +78,13 @@ export async function makeVRMPerson(url, o = {}) {
   // Skirts: the VRoid defaults are so loose that the leg colliders flick them up to the hips when walking and nothing pulls
   // them back. Firmer, with a little weight, they sway but stay at the knee.
   if (vrm.springBoneManager) for (const j of vrm.springBoneManager.joints) if (/Skirt/i.test(j.bone.name)) Object.assign(j.settings, { stiffness: 4, gravityPower: 1, dragForce: 0.6 });
+  // Townsfolk are seen from a few metres away: their 1024 px skin, hair and clothes textures are shrunk (o.texMax), which
+  // quarters their memory. On an iPad, forty people at full size were enough to run the tab out of memory.
+  if (o.texMax) { const done = new Set(), M = o.texMax;
+    const shrink = t => { if (!t || !t.isTexture || done.has(t)) return; done.add(t); const im = t.image; if (!im || !(im.width > M)) return;
+      const k = M / Math.max(im.width, im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; if (im.close) im.close(); };
+    gltf.scene.traverse(m => { if (!m.material) return; for (const mat of [].concat(m.material)) { for (const k in mat) { const v = mat[k]; if (v && v.isTexture) shrink(v); } if (mat.uniforms) for (const u of Object.values(mat.uniforms)) if (u && u.value && u.value.isTexture) shrink(u.value); } }); }
   if (vrm.meta?.metaVersion === '0') VRMUtils.rotateVRM0(vrm);
   vrm.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
   const root = new THREE.Group(); root.add(vrm.scene); if (o.scale) vrm.scene.scale.setScalar(o.scale);
@@ -144,7 +151,10 @@ export async function makeVRMPerson(url, o = {}) {
     const local = bw.invert().multiply(new THREE.Matrix4().compose(p, quat, mesh.scale.clone()));
     local.decompose(mesh.position, mesh.quaternion, mesh.scale); b.add(mesh); return mesh;
   };
-  root.dispose = () => VRMUtils.deepDispose(vrm.scene);
+  // throw a person away completely: every texture they used (recoloured copies and the originals they replaced too)
+  root.dispose = () => { const tex = new Set(), add = t => t && t.isTexture && tex.add(t);
+    vrm.scene.traverse(m => { if (!m.material) return; for (const mt of [].concat(m.material)) { for (const k in mt) add(mt[k]); if (mt.uniforms) for (const u of Object.values(mt.uniforms)) add(u && u.value); add(mt.userData && mt.userData.orig); } });
+    VRMUtils.deepDispose(vrm.scene); for (const t of tex) { t.dispose(); if (t.image && t.image.close) t.image.close(); } };
   root.userData = { vrm, A, acts, mixer, play, hand, attach, model: vrm.scene };
   return root;
 }

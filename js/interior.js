@@ -735,7 +735,8 @@ function leaveNow() {
   const R = IN.room; if (!R) return;
   R.gone = true; (R.people || []).forEach(p => { p.root.removeFromParent(); p.root.dispose && p.root.dispose(); });
   if (R.keeperId) { const w = R.keeperWas; CB.moveNPC(R.keeperId, w.x, w.z, w.ry, false); const n = CB.npc(R.keeperId); n.home = w.home; }
-  const lamps = []; R.g.traverse(o => { if (o.isLamp) lamps.push(o); if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map && !Object.values(texCache).includes(o.material.map)) o.material.map.dispose(); }); lamps.forEach(l => l.free());
+  const lamps = []; const keep = new Set(Object.values(texCache)); keep.add(GT);
+  R.g.traverse(o => { if (o.isLamp) lamps.push(o); if (o.geometry) o.geometry.dispose(); for (const mt of o.material ? [].concat(o.material) : []) { for (const k in mt) { const t = mt[k]; if (t && t.isTexture && !keep.has(t)) t.dispose(); } if (!Object.values(mats).includes(mt)) mt.dispose(); } }); lamps.forEach(l => l.free());
   R.g.removeFromParent(); IN.room = null;
   W.root.visible = true; W.lanterns = saved.lanterns; W.inside = false;
   const hemi = E.scene.children.find(o => o.isHemisphereLight); if (hemi && saved.hemi) { hemi.color.setHex(saved.hemi[0]); hemi.groundColor.setHex(saved.hemi[1]); hemi.intensity = saved.hemi[2]; } W.moon.intensity = saved.moon;
@@ -777,7 +778,7 @@ async function folk(R) { if (R.def.home) return;
     const F = FOLK[(folkN++ * 5 + R.id.length) % FOLK.length];
     const sit = seats.length && i === n - 1 ? seats.splice((i * 7) % seats.length, 1)[0] : null;
     const at = sit || spots.splice((i * 3 + R.id.length) % Math.max(1, spots.length), 1)[0]; if (!at) break;
-    makeVRMPerson(ART + 'vrm/' + F[0] + '.vrm?v=2', { smile: 0.3 }).then(root => {
+    makeVRMPerson(ART + 'vrm/' + F[0] + '.vrm?v=2', { smile: 0.3, texMax: 512 }).then(root => {
       if (R.gone) { root.dispose && root.dispose(); return; }
       const m = root.userData.model; tint(m, /Tops|Onepiece/, F[1]); if (F[2]) tint(m, /Hair/i, F[2]);
       const A = root.userData.A, me = { root, x: at.x, z: at.z, ry: at.ry, path: [], wait: 4 + Math.random() * 6, sit: !!sit };

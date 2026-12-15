@@ -15,9 +15,10 @@ export const EYES = ['#3a2a1a', '#6a4a2a', '#4e9a5a', '#3a7ac8', '#7a5ac8', '#c8
 export const CLOTH = ['#b8282e', '#e8a82a', '#4a7a3a', '#1f8a86', '#2a6ad8', '#6a4ab0', '#d87aa0', '#e8e8f0', '#2a2830', '#a8743a', '#1a2a6a', '#f07a5a'];
 
 // ---------------------------------------------------------------- recolouring a texture (keeps folds and seams)
-const cache = new Map();
+// kept per original texture (a WeakMap), so when a person is thrown away their recoloured copies go with them
+const cache = new WeakMap();
 function recolor(tex, hex, pattern) {
-  const key = tex.uuid + hex + (pattern || ''); if (cache.has(key)) return cache.get(key);
+  const key = hex + (pattern || ''); let mine = cache.get(tex); if (!mine) cache.set(tex, mine = new Map()); if (mine.has(key)) return mine.get(key);
   const img = tex.image, w = img.width, h = img.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d'); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, w, h), px = d.data;
   let sum = 0, n = 0; for (let i = 0; i < px.length; i += 16) if (px[i + 3] > 8) { sum += px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; n++; }
@@ -27,7 +28,7 @@ function recolor(tex, hex, pattern) {
   g.putImageData(d, 0, 0);
   if (pattern) paintPattern(g, w, h, pattern, hex);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = tex.colorSpace; t.flipY = tex.flipY; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.channel = tex.channel;
-  cache.set(key, t); return t;
+  mine.set(key, t); return t;
 }
 function paintPattern(g, w, h, p, hex) {
   g.save(); g.globalCompositeOperation = 'source-atop'; const u = Math.max(w, h) / 64;
