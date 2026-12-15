@@ -75,7 +75,7 @@ async function clickShop(id, redraw, onBuy) {
   if (G.coins < it.price) { SFX.wrong(); toast(`You need <b>${it.price - G.coins}</b> more Lumens. Spell words at any workplace to earn them!`); return; }
   addCoins(-it.price); G.inv[id] = (G.inv[id] || 0) + 1; SFX.buy(); addHot(id);
   G.stats.bought = (G.stats.bought || 0) + 1;
-  if (it.price >= 500) banner(plain(it.name), 'It is yours!', '#ffd977', 3200); else toast(`${it.icon} Bought ${it.name}!`);
+  if (it.price >= 400) banner(plain(it.name), 'It is yours!', '#ffd977', 3200); else toast(`${it.icon} Bought ${it.name}!`);
   if (keepable && it.type !== 'treat') equip(id);
   onBuy && onBuy(it); save(); redraw();
 }

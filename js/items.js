@@ -4,7 +4,9 @@
 // Words in {braces} are spelling-bee words: they show in their own colour wherever the text appears.
 
 const I = [];
-const add = (shop, list) => list.forEach(([id, name, price, type, icon, desc, extra]) => I.push(Object.assign({ id, name, price, type, icon, desc, shop }, extra || {})));
+// Dec 2026: every shop price is about 20% lower than first listed (small prices to the nearest Lumen, bigger ones to the nearest 5)
+const cut = p => !p ? p : p < 20 ? Math.max(1, Math.round(p * 0.8)) : Math.round(p * 0.8 / 5) * 5;
+const add = (shop, list) => list.forEach(([id, name, price, type, icon, desc, extra]) => I.push(Object.assign({ id, name, price: cut(price), type, icon, desc, shop }, extra || {})));
 
 // ---------------------------------------------------------------- food
 add('bakery', [
@@ -284,6 +286,8 @@ add('hearth', [['f_cocoa', 'Mug of Cocoa', 5, 'food', '☕', 'With a marshmallow
 add('rewards', [
   ['h_lamplighter', 'Lamplighter’s Cap', 30, 'wear', '🧢', 'Every lamplighter in Spell Town wears one. Given by Bartholomew Wick.', { slot: 'head', model: 'beanie', color: '#7a3020', hidden: true }],
   ['a_alphabet', 'Alphabet Halo', 500, 'wear', '🔤', 'Three golden letters that circle you like moons. From Mistress Folio.', { slot: 'aura', model: 'orbit', color: '#ffd977', hidden: true }],
+  ['m_thistle', 'Thistle', 0, 'mount', '🐴', 'A little grey pony who chose you, in the first snow. From Barnaby’s winter barn.', { mount: 'thistle', hidden: true }],
+  ['t_drawing', 'Wim’s Drawing', 0, 'toy', '🖍', 'Drawn in crayon by Wim, aged seven. It is the best drawing in Spell Town.', { use: 'drawing', hidden: true }],
   ['t_slate', 'Miss Hazel’s Slate', 0, 'toy', '🪧', 'Fifty years of first words were written on this slate. The last one is your name.', { use: 'slate', hidden: true }],
   ['a_thanks', 'Lanterns of Thanks', 400, 'wear', '🏮', 'Three little paper lanterns that follow you. From the people of Starling Street.', { slot: 'aura', model: 'orbit', color: '#ffb860', hidden: true }],
   ['n_hero', 'Hero of Spell Town Medallion', 500, 'wear', '🏅', 'Given by the Mayor to the speller who saved Spell Town.', { slot: 'neck', model: 'medallion', color: '#ffd977', hidden: true }],

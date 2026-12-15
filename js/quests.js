@@ -59,6 +59,7 @@ export async function talkTo(npc) {
   // an active step that wants this person
   for (const qid of active()) { const s = stepOf(qid); if (s && s.t === 'talk' && s.who === id) { await runTalk(qid, s); return true; } }
   for (const qid of active()) { const s = stepOf(qid); if (s && s.t === 'fund' && s.ask && s.ask[id] && !(QS(qid).asked || {})[id]) { await askFund(qid, s, id); return true; } }
+  for (const qid of active()) { const s = stepOf(qid); if (s && s.t === 'gifts' && await giftTalk(qid, s, id)) return true; }
   // a quest to offer
   for (const qid of available()) { const q = QUESTS[qid]; if (q.giver !== id) continue;
     if (q.kind === 'main') { await startQuest(qid); const s = stepOf(qid); if (s && s.t === 'talk' && s.who === id) await runTalk(qid, s); return true; }
@@ -76,22 +77,40 @@ async function runTalk(qid, s) {
 }
 
 // ---------------------------------------------------------------- raising Lumens for someone (a 'fund' step)
-export const fundQuest = () => active().find(id => stepOf(id) && stepOf(id).t === 'fund') || null;
+export const fundQuests = () => active().filter(id => stepOf(id) && stepOf(id).t === 'fund');
+export const fundQuest = (qid) => qid ? (fundQuests().includes(qid) ? qid : null) : fundQuests()[0] || null;
 export const fundOf = qid => { const s = stepOf(qid); return { have: QS(qid).fund ?? s.start ?? 0, goal: s.goal, step: s }; };
-export async function fundAdd(n, why) { const qid = fundQuest(); if (!qid || n <= 0) return; const st = G.quests[qid], s = stepOf(qid);
-  st.fund = (st.fund ?? s.start ?? 0) + n; save(); refresh(); HOOK.onFund && HOOK.onFund(st.fund, s.goal); if (why) toast(why, 4200);
+export async function fundAdd(n, why, q) { const qid = fundQuest(q); if (!qid || n <= 0) return; const st = G.quests[qid], s = stepOf(qid);
+  st.fund = (st.fund ?? s.start ?? 0) + n; save(); refresh(); const J = HOOK.jars[qid]; J && J.onFund && J.onFund(st.fund, s.goal); if (why) toast(why, 4200);
   if (st.fund >= s.goal) { await wait(900); await advance(qid); } }
 async function askFund(qid, s, id) { const A = s.ask[id], st = G.quests[qid];
   await T.open(id); for (const l of A.say) { if (typeof l === 'string') await T.say(id, l); else await T.say(l[0], l[1], l[2] || {}); } T.close();
-  (st.asked = st.asked || {})[id] = A.word; await fundAdd(A.give, `${NPCS[id].short} puts <b>${A.give}</b> Lumens in Theo’s jar.`); }
-export const HOOK = {};
+  (st.asked = st.asked || {})[id] = A.word; await fundAdd(A.give, `${NPCS[id].short} puts <b>${A.give}</b> Lumens in ${s.jar || 'the jar'}.`, qid); }
+export const HOOK = { jars: {} };
+// ---------------------------------------------------------------- presents for someone (a 'gifts' step): buy them in the shops, give them, invite friends
+export const giftsOf = qid => { const s = stepOf(qid), st = QS(qid); return { gave: st.gave || {}, asked: st.asked || {}, s }; };
+const giftsLeft = qid => { const { gave, s } = giftsOf(qid); return s.gifts.filter(g => !gave[g.item]); };
+const inviteLeft = qid => { const { asked, s } = giftsOf(qid); return Object.keys(s.invite || {}).filter(id => !asked[id]); };
+async function giftTalk(qid, s, id) {
+  const st = G.quests[qid];
+  if (id === s.to) { const have = giftsLeft(qid).filter(g => (G.inv[g.item] || 0) > 0); if (!have.length) return false;
+    await T.open(id);
+    for (const g of have) { G.inv[g.item]--; (st.gave = st.gave || {})[g.item] = 1; SFX.buy(); toast(`🎁 You gave ${NPCS[id].short} the ${plain(ITEMS[g.item].name)}.`, 2600);
+      for (const l of g.say) { if (typeof l === 'string') await T.say(id, l); else await T.say(l[0], l[1], l[2] || {}); } }
+    T.close(); save(); refresh(); await giftsDone(qid); return true; }
+  const I = s.invite && s.invite[id]; if (!I || (st.asked || {})[id]) return false;
+  await T.open(id); for (const l of I) { if (typeof l === 'string') await T.say(id, l); else await T.say(l[0], l[1], l[2] || {}); } T.close();
+  (st.asked = st.asked || {})[id] = 1; save(); refresh(); await giftsDone(qid); return true;
+}
+async function giftsDone(qid) { if (giftsLeft(qid).length || inviteLeft(qid).length) return; await wait(700); await advance(qid); }
 export const addScripts = o => Object.assign(SCRIPTS, o);
 
 // ---------------------------------------------------------------- where each step happens
 function target(qid) {
   const s = stepOf(qid); if (!s) return null;
   if (s.t === 'talk') { const n = NPCS[s.who]; return { x: n.x, z: n.z, label: n.short }; }
-  if (s.t === 'fund') { const j = HOOK.jar && HOOK.jar(); return j ? { x: j.x, z: j.z, label: 'Theo’s jar' } : null; }
+  if (s.t === 'fund') { const J = HOOK.jars[qid], j = J && J.pos(); return j ? { x: j.x, z: j.z, label: s.jar || 'the jar' } : null; }
+  if (s.t === 'gifts') { const n = NPCS[s.to]; return { x: n.x, z: n.z, label: n.short }; }
   if (s.t === 'go') { const p = s.place ? W.places[s.place] : s; return { x: p.x, z: p.z, label: s.place ? W.places[s.place].name : 'there' }; }
   if (s.t === 'spell' || s.t === 'duel') { const I = s.island && ISLAND(s.island); if (I) return { x: I.x, z: I.z, y: I.y, label: I.name }; const a = s.at; return { x: a.x ?? a[0], z: a.z ?? a[1], label: '' }; }
   if (s.t === 'collect') { const L = (live[qid] || []).filter(p => p.parent); if (!L.length) return null; let best = null, bd = 1e9; for (const p of L) { const d = Math.hypot(p.position.x - P.pos.x, p.position.z - P.pos.z); if (d < bd) { bd = d; best = p; } } return { x: best.position.x, z: best.position.z, y: best.position.y, label: s.deliver ? 'deliver' : 'nearest' }; }
@@ -108,7 +127,7 @@ export function spots() {
     const d = Math.hypot(tg.x - P.pos.x, tg.z - P.pos.z), r = s.r || 6, high = tg.y === undefined || P.pos.y > tg.y - 4;
     if (s.t === 'spell' && d < r && high) out.push({ d, label: plainStep(s.title || 'Spell'), icon: '✒️', run: () => doStep(qid) });
     if (s.t === 'duel' && d < r) out.push({ d, label: 'Begin the duel', icon: '⚔', run: () => doStep(qid) });
-    if (s.t === 'fund' && d < 2.6 && HOOK.jarPanel) out.push({ d, label: 'Add Lumens to Theo’s jar', icon: '🫙', run: () => HOOK.jarPanel() });
+    if (s.t === 'fund' && d < 2.6 && HOOK.jars[qid]) out.push({ d, label: `Add Lumens to ${s.jar || 'the jar'}`, icon: s.jarIcon || '🫙', run: () => HOOK.jars[qid].panel() });
     if (s.t === 'ladder' && d < 14) { const k = QS(qid).rung || 0; out.push({ d, label: `Friendly duel: ${NPCS[LADDER[k].id].short} (${k + 1} of 5)`, icon: '⚔', run: () => doStep(qid) }); }
     if (s.t === 'race' && d < 14) out.push({ d, label: 'Start the Broom Trial', icon: '🧹', run: () => doStep(qid) });
   }
@@ -195,14 +214,15 @@ export function update(dt, t) {
 export const targetOf = target;
 export function tracked() { const a = active(); if (G.track && a.includes(G.track)) return G.track; return a.find(id => QUESTS[id].kind === 'main') || a[0] || null; }
 export function refresh() { const tq = tracked(); const s = tq && stepOf(tq);
-  if (s) { let txt = s.text; if (s.t === 'collect') { const total = (s.alphabet ? LETTERS : s.places || s.spots).length; txt += ` (${(QS(tq).got || []).length}/${total})`; } if (s.t === 'event' && s.count > 1) txt += ` (${QS(tq).n || 0}/${s.count})`; if (s.t === 'fund') txt += ` (${fundOf(tq).have}/${s.goal} Lumens)`; if (s.t === 'ladder') txt += ` (${QS(tq).rung || 0}/5)`; setObjective(txt); }
+  if (s) { let txt = s.text; if (s.t === 'collect') { const total = (s.alphabet ? LETTERS : s.places || s.spots).length; txt += ` (${(QS(tq).got || []).length}/${total})`; } if (s.t === 'event' && s.count > 1) txt += ` (${QS(tq).n || 0}/${s.count})`; if (s.t === 'fund') txt += ` (${fundOf(tq).have}/${s.goal} Lumens)`; if (s.t === 'gifts') { const g = giftsOf(tq); txt += ` (presents ${Object.keys(g.gave).length}/${s.gifts.length} · friends ${Object.keys(g.asked).length}/${Object.keys(s.invite || {}).length})`; } if (s.t === 'ladder') txt += ` (${QS(tq).rung || 0}/5)`; setObjective(txt); }
   else { const av = available(); setObjective(av.length ? `Look for people with a gold *!* over their heads` : ''); } }
 
 // ---------------------------------------------------------------- ! and 💬 over people's heads
 const markTex = {}; function mtex(s, col) { if (markTex[s]) return markTex[s]; const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = s === '!' ? '900 100px Georgia, serif' : '80px "Apple Color Emoji","Segoe UI Emoji",sans-serif'; x.shadowColor = col; x.shadowBlur = 20; x.fillStyle = col; x.fillText(s, 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return markTex[s] = t; }
 function markers() {
   const want = {}; for (const qid of available()) { const q = QUESTS[qid]; want[q.giver] = want[q.giver] || (q.kind === 'main' ? '!' : '!'); }
-  for (const qid of active()) { const s = stepOf(qid); if (s && s.t === 'talk') want[s.who] = '💬'; if (s && s.t === 'fund' && s.ask) for (const id in s.ask) if (!(QS(qid).asked || {})[id]) want[id] = '💬'; }
+  for (const qid of active()) { const s = stepOf(qid); if (s && s.t === 'talk') want[s.who] = '💬'; if (s && s.t === 'fund' && s.ask) for (const id in s.ask) if (!(QS(qid).asked || {})[id]) want[id] = '💬';
+    if (s && s.t === 'gifts') { for (const id of inviteLeft(qid)) want[id] = '💬'; if (giftsLeft(qid).some(g => (G.inv[g.item] || 0) > 0)) want[s.to] = '🎁'; } }
   for (const id in NPCS) { const r = npcRoot(id); if (!r) continue; const m = want[id]; let sp = r.userData.mark;
     if (m && !sp) { sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: mtex(m, m === '!' ? '#ffd977' : '#8fdcff'), transparent: true, depthWrite: false, fog: false })); sp.scale.setScalar(0.9); r.add(sp); r.userData.mark = sp; }
     if (sp) { sp.visible = !!m && !NPCS[id].talking && !NPCOPT.scene; if (m) { sp.material.map = mtex(m, m === '!' ? '#ffd977' : '#8fdcff'); sp.position.y = (NPCS[id].kid ? 2.05 : 2.55) * (NPCS[id].scale || 1) + Math.sin(performance.now() / 300) * 0.08; } } }

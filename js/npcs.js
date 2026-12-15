@@ -48,6 +48,7 @@ export const NPCS = {
   ada:       { name: 'Ada Finch', short: 'Ada', vrm: 'ada', at: [8, -41.2, 3.4], title: 'Visiting from Quillmoor', kid: true },
   keeper:    { name: 'Lumen Light’s keeper, Morrow', short: 'Morrow', vrm: 'delgado', tint: { top: '#2a4a6a', hair: '#e8e8f0' }, at: [86, 190, 0.4], title: 'Lighthouse keeper' },
   theo:      { name: 'Theo Hazelby', short: 'Theo', vrm: 'theo', tint: { top: '#c8843a' }, at: [-32.1, -55.1, Math.PI], title: 'Nana Hazel’s grandson', kid: true, smile: 0.3 },
+  wim:       { name: 'Wim Fairweather', short: 'Wim', vrm: 'kid-c', tint: { top: '#3a7ab8' }, at: [17, 44.8, 0], title: 'Pip’s little brother, six and three quarters', kid: true, sit: true },
   hazel:     { name: 'Hazel Hazelby', short: 'Nana Hazel', vrm: 'grandma', tint: { top: '#4a5a9a', hair: '#ecebf2' }, at: [-34.4, -54.2, Math.PI], title: 'Schoolteacher, fifty years', hidden: true, smile: 0.4 },
   morwenna:  { name: 'Morwenna Quell', short: 'Morwenna', vrm: 'nightingale', tint: { top: '#150f2a', hair: '#e8e8f0' }, at: [0, 0, 0], title: 'The Unwriter', hidden: true, smile: 0 },
 };
@@ -123,8 +124,8 @@ export function updateNPCs(dt, t) {
       A.speed = 0;
     } else A.speed = 0;
     // face you when you come close, otherwise their own way
-    if (!n.walkTo) { if (!NPCOPT.scene && (n.talking || d < 4.5)) turn(n, Math.atan2(P.pos.x - n.x, P.pos.z - n.z), dt); else turn(n, n.home[2], dt * 0.5); }
-    A.look = 0;
+    if (!n.walkTo && !n.sit) { if (!NPCOPT.scene && (n.talking || d < 4.5)) turn(n, Math.atan2(P.pos.x - n.x, P.pos.z - n.z), dt); else turn(n, n.home[2], dt * 0.5); }
+    A.look = 0; if (n.sit !== undefined) A.sit = n.sit ? 1 : 0;
     root.position.set(n.x, W.groundAt(n.x, n.z, root.position.y + 1.2), n.z); root.rotation.y = n.ry;
     const lab = root.userData.label; if (lab) lab.visible = !n.talking && !NPCOPT.scene; if (lab) lab.material.opacity += (((d < 12 && !n.talking) ? 1 : 0) - lab.material.opacity) * Math.min(1, dt * 4);
     if (d < 45) root.tick(dt, t); else if ((t * 10 | 0) % 4 === 0) root.tick(dt * 4, t);

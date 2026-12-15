@@ -137,6 +137,7 @@ export const MOUNTS = {
   whale: { name: 'Sky Puddle-Whale', make: () => { const g = B2.makeWhale({ size: 2.6 }); g.seat = 1.25; return g; }, speed: 11, fly: true, ceil: 220 },
   horse: { name: 'Horse', make: o => BE.makeHorse(o || {}), speed: 15, sit: 'ride' },
   pony: { name: 'Pony', make: BE.makePony, speed: 10.5, sit: 'ride' },
+  thistle: { name: 'Thistle', make: () => BE.equine({ coat: '#d8d4cc', mane: '#8a8278', mane2: '#a8a096', size: 0.7, shaggy: true, socks: true, dapple: true, blanket: '#b8404e' }), speed: 11, sit: 'ride' },
   unicorn: { name: 'Unicorn', make: BE.makeUnicorn, speed: 19, sit: 'ride' },
   stag: { name: 'Moonwood Stag', make: BE.makeStag, speed: 17, sit: 'ride' },
   tortoise: { name: 'Giant Tortoise', make: B2.makeTortoise, speed: 3.2 },

@@ -35,9 +35,9 @@ export function initGiving(e, w, p, chat) {
   E = e; W = w; P = p; CHAT = chat;
   if (!W.cottage) return;
   C = buildCottage(); setLit(lit());
-  HOOK.jar = () => C.jarW; HOOK.jarPanel = jarPanel; HOOK.onFund = (have, goal) => { fillJar(have / goal); burst(C.jarW.clone().setY(1.6), ['#ffd977', '#fff4c0'], 30, 2, 0.8, 0.16, 1); SFX.coin(); };
-  JOBHOOKS.charity = { on: () => !!fundQuest(), text: 'Mayor Pennyworth has promised to match every Lumen earned for *Theo’s jar*, so every word you spell counts twice.',
-    add: async (n, boss) => { G.stats.given = (G.stats.given || 0) + n; await fundAdd(n * 2, `${boss} sends <b>${n}</b> Lumens to Theo’s jar, and the Mayor matches it: <b>+${n * 2}</b>!`); } };
+  HOOK.jars.s_hazel = { pos: () => C.jarW, panel: jarPanel, onFund: (have, goal) => { fillJar(have / goal); burst(C.jarW.clone().setY(1.6), ['#ffd977', '#fff4c0'], 30, 2, 0.8, 0.16, 1); SFX.coin(); } };
+  JOBHOOKS.causes.push({ label: 'Theo’s jar', on: () => !!fundQuest('s_hazel'), text: 'Mayor Pennyworth has promised to match every Lumen earned for *Theo’s jar*, so every word you spell counts twice.',
+    add: async (n, boss) => { G.stats.given = (G.stats.given || 0) + n; await fundAdd(n * 2, `${boss} sends <b>${n}</b> Lumens to Theo’s jar, and the Mayor matches it: <b>+${n * 2}</b>!`, 's_hazel'); } });
   addScripts({ hazelNight });
   CHAT.theo = ['Every Lumen counts. Even one! Nana always says big words are made of little letters.', 'Mr. Wick says if you work a shift for the jar, the Mayor doubles it. Doubles!', 'I put my pudding money in too. I did not even like that pudding.'];
   CHAT.hazel = ['Tuesdays and Thursdays, dear. Bring a pencil. Bring a friend.', 'Fifty years and I still love the moment a word finally clicks. You can see it in their faces, like a lamp coming on.', 'Have you seen the Wishing Tree? Little wishes, from people in town. Theo checks it every morning.'];
@@ -47,7 +47,7 @@ export function initGiving(e, w, p, chat) {
 }
 const thanksQueue = () => G.flags.thanks || (G.flags.thanks = {});
 // Theo, while the jar is still filling: a word from him, then the jar
-export async function theoJar(n) { if (n.id !== 'theo' || !fundQuest()) return false;
+export async function theoJar(n) { if (n.id !== 'theo' || !fundQuest('s_hazel')) return false;
   await T.open(n); await T.say('theo', CHAT.theo[Math.floor(Math.random() * CHAT.theo.length)]);
   const k = await T.choose(['🫙 Put some Lumens in the jar', 'See you soon, Theo']); T.close(); if (k === 0) jarPanel(); return true; }
 // called before the usual chat: someone you helped wants to say thank you
@@ -140,7 +140,7 @@ function lampOn(on, k = 1) { C.lampOn = on; C.glass.material.emissiveIntensity =
 function windowsOn(k) { C.wins.forEach(m => { m.material.emissiveIntensity = 1.3 * k; m.material.color.set(k > 0 ? '#ffffff' : '#3a3a50'); }); }
 function setLit(on) {
   windowsOn(on ? 1 : 0); lampOn(on); C.tarp.visible = !on; C.newSlates.visible = on; C.flowers.visible = on; C.tree.visible = on;
-  C.jarG.visible = !on; const q = fundQuest(); fillJar(q ? fundOf(q).have / fundOf(q).goal : 0.09);
+  C.jarG.visible = !on; const q = fundQuest('s_hazel'); fillJar(q ? fundOf(q).have / fundOf(q).goal : 0.09);
   C.fruit.forEach((f, i) => setFruit(i, !!granted()[WISHES[i].id]));
   if (on && !C.sky.children.length) for (let i = 0; i < 26; i++) { const s = skyLantern(true); s.userData.x = (Math.random() - 0.5) * 30; s.userData.y = 9 + Math.random() * 9; s.position.set(s.userData.x, s.userData.y, 4 + Math.random() * 10); C.sky.add(s); }
 }
@@ -160,7 +160,7 @@ export function skyLantern(on, k = 1) {
 
 // ------------------------------------------------------------------ Theo's jar
 function jarPanel() {
-  const q = fundQuest(); if (!q) return; const f = fundOf(q), left = f.goal - f.have;
+  const q = fundQuest('s_hazel'); if (!q) return; const f = fundOf(q), left = f.goal - f.have;
   const asked = G.quests[q].asked || {}, who = Object.keys(f.step.ask || {});
   const b = openPanel(`<h2>🫙 Theo’s jar</h2><div class="sub">For Nana Hazel’s roof and the Schoolhouse Lamp</div>
     <div class="fund"><div class="fund-bar"><i style="width:${Math.min(100, f.have / f.goal * 100)}%"></i></div><div class="fund-n"><b>${f.have}</b> of ${f.goal} Lumens · ${left} to go</div></div>
@@ -169,7 +169,7 @@ function jarPanel() {
     <h3>Other ways to help</h3><p class="sub">${rich('Work a shift *for Theo’s jar* at any workplace (the Mayor doubles it), or ask people who knew Miss Hazel.')}</p>
     <div class="askers">${who.map(id => `<span class="${asked[id] ? 'done' : ''}">${asked[id] ? '✓' : '💬'} ${NPCS[id].short}</span>`).join('')}</div>`);
   b.querySelectorAll('button[data-n]').forEach(x => x.onclick = async () => { const n = +x.dataset.n; if (n > G.coins) return; closePanel(); addCoins(-n);
-    G.stats.given = (G.stats.given || 0) + n; await fundAdd(n, `You put <b>${n}</b> Lumen${n === 1 ? '' : 's'} in Theo’s jar.${n >= 50 ? ' Theo’s mouth falls open.' : ''}`); });
+    G.stats.given = (G.stats.given || 0) + n; await fundAdd(n, `You put <b>${n}</b> Lumen${n === 1 ? '' : 's'} in Theo’s jar.${n >= 50 ? ' Theo’s mouth falls open.' : ''}`, 's_hazel'); });
 }
 
 // ------------------------------------------------------------------ the Wishing Tree

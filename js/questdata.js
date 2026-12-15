@@ -122,7 +122,7 @@ export const QUESTS = {
         'You lit all four! I saw them from here! The whole sky went gold!',
         ['you', 'I saw something, Wynn. A light in the Hush Hollow, south-west of the Moonwood. And at the Observatory, the stargazer was waving a lantern at me.'],
         'Then go to the Observatory first. Orrin sees everything from up there. And thank you for being kind to Biscuit. He says you can visit any time. He says it with his eyebrows.',
-        'If you ever want a hippogriff of your own, I raise them here. They are a thousand Lumens, because they eat a thousand Lumens’ worth of fish.' ], after: 'returnGriff' },
+        'If you ever want a hippogriff of your own, I raise them here. They are eight hundred Lumens, because they eat eight hundred Lumens’ worth of fish.' ], after: 'returnGriff' },
     ], reward: { coins: 30 } },
 
   m7: { name: 'The Hush', kind: 'main', giver: 'orrin', req: ['m6'], blurb: 'Something in the Hush Hollow is swallowing every sound.',
@@ -291,7 +291,7 @@ export const QUESTS = {
       'Mending the roof and relighting the lamp costs four hundred Lumens. I am kind of {impecunious}. I have thirty-seven.',
       'Will you help me fill the jar? You could put some Lumens in, or ask people who knew her. I bet lots of people remember her. I just do not know how to ask them.' ],
     steps: [
-      { t: 'fund', start: 37, goal: 400, text: 'Fill *Theo’s jar* for Nana Hazel’s schoolroom. Give Lumens, work shifts for the jar, or ask people who knew her',
+      { t: 'fund', jar: 'Theo’s jar', start: 37, goal: 400, text: 'Fill *Theo’s jar* for Nana Hazel’s schoolroom. Give Lumens, work shifts for the jar, or ask people who knew her',
         ask: {
           mayor: { give: 30, word: 'mayor', say: [
             'Hazel? Hazel Hazelby? Oh, my goodness. Sit down, I have to tell you something.',
@@ -322,5 +322,109 @@ export const QUESTS = {
         'You will see. Meet me here tomorrow night. And please, please do not tell Nana.' ] },
       { t: 'run', fn: 'hazelNight', text: 'Lantern night on Starling Street' },
     ], reward: { items: ['t_slate', 'a_thanks'] } },
+
+  s_barn: { name: 'The Winter Barn', kind: 'side', giver: 'barnaby', req: ['m1'], blurb: 'Barnaby’s rescued ponies have no roof over their heads, and the first snow is coming.',
+    offer: [
+      'Evening. Mind the mud. And mind the little grey one by the fence. She will not let you near.',
+      'Six ponies. I found them in the autumn, left behind when a travelling fair packed up and rolled away. Thin as rakes, every one of them, and {apprehensive} of everybody.',
+      'They are getting braver. Bramble lets me brush him now. Pepper eats from my hand.',
+      'But the old pony shed was {derelict} before they ever came, and last week’s storm finished it off. Half the roof is lying in the {pasture}. They sleep out in the rain, huddled together.',
+      'And the first snow is coming. I can smell it.',
+      ['you', 'How much would a new barn cost?'],
+      'Three hundred Lumens, for timber and a proper roof. I have put in everything I had. Twenty-four.',
+      'It is Thistle I worry about. The little grey. She has never let anybody touch her. Not once. Every night she stands at that fence, looking down the road the fair went.',
+      'Will you help? Fill the feed bucket by the paddock gate. Folk in town might help too, if somebody asked them.' ],
+    steps: [
+      { t: 'fund', jar: 'the feed bucket', jarIcon: '🪣', start: 24, goal: 300, text: 'Fill *the feed bucket* at Barnaby’s paddock for a winter barn. Give Lumens, work shifts for the bucket, or ask people who love animals',
+        ask: {
+          whisker: { give: 30, word: 'brave', say: [
+            'Barnaby’s ponies? Oh, the poor loves. I saw them come in, all ribs and nerves.',
+            'Do you know what a frightened animal needs most? Not a fancy barn. A dry place, and somebody who comes back every single day. Barnaby does that part. The barn, we can do.',
+            'Here. And tell Thistle that Pim says hello. She will pretend not to care. She will care.' ] },
+          wynn: { give: 20, word: 'share', say: [
+            'My hippogriffs have a whole aerie and they complain about it all day long. The ponies have NOTHING.',
+            'This is my fish money. The hippogriffs can eat sardines for a week. They will be very {capricious} about it. Too bad!' ] },
+          juniper: { give: 15, word: 'kite', say: [
+            'The ponies! I visit them every Saturday. Clover likes my kite. Well. Clover tried to eat my kite.',
+            'Here is all my kite money. Fifteen. Is that enough? That is not enough. Tell Barnaby it is from Juniper AND Clover.' ] },
+          ladle: { give: 30, word: 'carrot', say: [
+            'A barn for the ponies? Now that is a soup I can stir.',
+            'Every carrot too knobbly for my stew goes up to Barnaby. Those ponies have eaten better than the Mayor this year. Into the bucket with this.' ] },
+          quill: { give: 30, word: 'home', say: [
+            'I found that fair’s last campsite myself, you know. Wagons gone, fires cold. Just six ponies tied to a fence, waiting for somebody to come back for them.',
+            'Somebody did. Barnaby walked all six into town through the rain, talking to them the whole way. Put this toward the roof, and tell him the constable said thank you.' ] },
+        } },
+      { t: 'talk', who: 'barnaby', text: 'Tell *Barnaby* the bucket is full', say: [
+        'Three hundred? Three hundred and MORE? Well I never. I never did.',
+        'The carpenters can raise it tomorrow. With half the town pulling, the roof will be on by dark.',
+        'Come back tomorrow night. The sky says snow. I want you here when they go in.' ] },
+      { t: 'run', fn: 'barnNight', text: 'First snow at Barnaby’s paddock' },
+    ], reward: { items: ['m_thistle'] } },
+
+  s_kingfisher: { name: 'Kingfisher Two', kind: 'side', giver: 'salt', req: ['m1'], blurb: 'Old Salt’s boat sank at her mooring in the storm. The town has a secret plan.',
+    offer: [
+      'Mornin’. Or evenin’. When you have fished as long as I have, it is all one long tide.',
+      'See that mooring post, the empty one? That was the Kingfisher’s. Sixty years she carried me. Went down in last week’s storm, right there at the pier, with her nose in the mud.',
+      'I am too old to build another. Too {impecunious} to buy one, and that is the truth of it.',
+      ['you', 'What will you do now?'],
+      'Oh, I will sit here. I sit here every mornin’ anyway.',
+      'It is the children I miss. Every Saturday for sixty years I took the harbor children out in the Kingfisher. Taught them knots, and rowing, and how to be quiet enough to hear a fish think. Half this town learned to row in that boat.',
+      'Well. That is enough of that. Go on, the day is wasting.' ],
+    start: 'saltWhisper',
+    steps: [
+      { t: 'fund', jar: 'the harbor tin', jarIcon: '🥫', start: 16, goal: 280, text: 'Secretly fill *the harbor tin* on the pier for a new boat for Old Salt. Give Lumens, work shifts for the tin, or ask people he taught to row',
+        ask: {
+          otis: { give: 15, word: 'oar', say: [
+            'A new boat for Grandpa Salt? Shh! Shh. He is RIGHT there.',
+            'He taught me to row when I was five. I rowed in a circle for a whole hour and he said that was the best circle he had ever seen.',
+            'Here. That is everything from my skiff fares. Do not tell him. I am very bad at secrets. I might burst.' ] },
+          starburst: { give: 30, word: 'spark', say: [
+            'Old Salt? He rowed me out to the middle of the lake for my very first fireworks show, when I was ten. Held the boat so still I could light the fuses.',
+            'Afterwards he said I would have the whole town looking up one day. Look at me now. Put this in the tin, and I will make the launch go BANG.' ] },
+          tibby: { give: 30, word: 'kettle', say: [
+            'Every single morning for thirty years, he has had a cup of tea on my front step before the sun comes up. Two sugars. Never misses.',
+            'Since the storm he still comes. But he just holds the cup and looks at the harbor. Here. For a boat with a little stove in it, if you can manage.' ] },
+          gilt: { give: 40, word: 'gold', say: [
+            'Mr. Salt pulled me out of the canal when I was six. I had fallen in chasing a gold coin. I did not catch the coin.',
+            'I have been chasing gold ever since, and I catch it rather well now. He can have some of it. Into the tin.' ] },
+          hester: { give: 30, word: 'brew', say: [
+            'The Kingfisher? I learned to row in that boat! Well. I learned to fall out of that boat. Eleven times. He fished me out every time and never once raised his voice.',
+            'He said, the water is only teaching you, Hester. Here. For the new one.' ] },
+        } },
+      { t: 'talk', who: 'otis', text: 'Tell *Otis* the tin is full', say: [
+        'It is FULL? Yes! Yes yes yes. Okay. Okay, I am calm. I am very calm.',
+        'The boatwrights are building her tonight, in secret, in the Boathouse. Hilde is bringing fireworks. Mrs. Teaspoon is bringing tea.',
+        'And YOU have to get Grandpa Salt down to the pier tomorrow night without him guessing. You can do it. You are better at secrets than me. Everybody is better at secrets than me.' ] },
+      { t: 'run', fn: 'saltLaunch', text: 'The launch at Harbor Steps' },
+    ], reward: { coins: 40, items: ['t_boat'] } },
+
+  s_wim: { name: 'Wim’s Birthday', kind: 'side', giver: 'pip', req: ['m1'], blurb: 'Pip’s little brother has a broken leg and is going to miss the Spring Fair, on his birthday.',
+    offer: [
+      'Extra, extra! No. Sorry. No extras today.',
+      'It is my little brother, Wim. He fell out of the apple tree and broke his leg, and now he has a big plaster cast and he has to sit in a chair for six weeks.',
+      'And the Spring Fair is on Saturday. It is on his BIRTHDAY. He is turning seven. He has been talking about the Spring Fair since he was six.',
+      'He keeps saying it is fine. He sits by our door and watches everybody walk past to the fair field, and he says it is fine.',
+      ['you', 'It is not fine.'],
+      'It is not fine! So I had an idea. If Wim cannot go to the fair, maybe the fair could come to Wim?',
+      'I made a list of the presents he would love most. I only have eleven Lumens. And we would need people to come, too. Real fair people.',
+      'Will you help me? Buy the presents in the shops and give them to Wim, and ask some fair people to come. But do not tell him it is a party. Tell him... tell him they are get-well presents.' ],
+    steps: [
+      { t: 'gifts', to: 'wim', text: 'Buy Wim’s presents in the shops and give them to him, and invite the fair folk',
+        gifts: [
+          { item: 't_yoyo', say: ['A glow yo-yo! Look, it lights up when it spins. LOOK. Pip! Pip, look!'] },
+          { item: 'f_cocoa', say: ['Cocoa! With the little marshmallows? Mum says I am only allowed one mug a day. This is my mug today.'] },
+          { item: 'k_lexicon', say: ['A dictionary? For me? Pip says you know all the long words. Now I can learn them too.', 'I am going to start with the longest one. {Kaleidoscope}. K, A, L... I will practise.'] },
+          { item: 't_rocket', say: ['A real sky rocket! I cannot even light it. I am going to keep it on my windowsill and look at it.'] } ],
+        invite: {
+          juniper: ['The Kite Club? Bring the whole Kite Club? To Wim’s house? YES. Seven kites. Eight. As many as I can carry!'],
+          marigold: ['A birthday cake for a little boy who cannot get to the fair? Oh, my heart. I will ice his name on it myself, love.'],
+          tock: ['A party at Wim’s? I will bring the clockwork band. It plays three songs, and one of them is almost in tune.'],
+          starburst: ['Fireworks for a seven-year-old? I have been saving a very special one. It is called the Kaleidoscope. Do not tell him.'] } },
+      { t: 'talk', who: 'pip', text: 'Tell *Pip* everything is ready', say: [
+        'They are all coming? ALL of them? Juniper and the Kite Club and Marigold and Mr. Tock and HILDE?',
+        'He does not suspect a thing. He thinks the presents are because of his leg. He has been holding the dictionary all day.',
+        'Tomorrow evening. Come to our door. And look surprised, too, even though you are not surprised. That is the rule.' ] },
+      { t: 'run', fn: 'wimFair', text: 'Wim’s birthday, at Pip and Wim’s front door' },
+    ], reward: { coins: 20, items: ['t_drawing'] } },
 };
 export const ISLAND = isl;

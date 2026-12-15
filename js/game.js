@@ -20,6 +20,7 @@ import { initGames, useToy } from './games.js';
 import { spellRound, S as SPELL } from './spell.js';
 import { openMap as openMap2 } from './map.js';
 import { initGiving, treeSpot, thankYou, theoJar } from './giving.js';
+import { initCauses } from './causes.js';
 import { initRooms, enterRoom, leaveRoom, roomSpots, hasRoom, IN as ROOM } from './interior.js';
 import { moveNPC } from './npcs.js';
 
@@ -31,6 +32,7 @@ export async function start(e, w, p) {
   initShop(E, P, useToy);
   Q.initQuests(E, W, P, GAMES);
   initGiving(E, W, P, CHAT);
+  initCauses(E, W, P, CHAT);
   initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut() });
   $('#bMap').onclick = openMap; $('#bBag').onclick = openBag; $('#bQuests').onclick = Q.openLog; $('#bWords').onclick = openWords; $('#bMenu').onclick = openSettings;
   $('#prompt').onclick = () => act(); $('#bAct').addEventListener('pointerdown', e => { e.stopPropagation(); act(); });

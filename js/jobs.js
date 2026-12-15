@@ -32,27 +32,27 @@ export const JOBS = {
 const RANKS = [[0, 'New Hand'], [3, 'Apprentice'], [8, 'Journeyman'], [15, 'Expert'], [30, 'Master']];
 export const rankOf = n => RANKS.filter(r => n >= r[0]).pop()[1];
 
-export const HOOKS = {};   // giving.js plugs in the charity shift
+export const HOOKS = { causes: [] };   // giving.js plugs in charity shifts: { on(), text, label, add(n, boss) }
 export async function workShift(id, opts = {}) {
-  const J = JOBS[id], boss = NPCS[J.boss]; let charity = false;
+  const J = JOBS[id], boss = NPCS[J.boss]; let charity = null;
   const n = await new Promise(res => {
     const done = G.stats.shifts[id] || 0;
     const body = openPanel(`<div class="keeper"><div class="kn">${boss ? boss.short : ''}</div>${rich(J.intro)}</div>
       <h2>${J.icon} ${J.name}</h2><div class="sub">Job: <b>${J.job}</b> · Rank: <b>${rankOf(done)}</b> · ${done} shift${done === 1 ? '' : 's'} worked</div>
       <p>Every word you spell earns <b>1 Lumen</b>. Ten in a row earns a tip. How long a shift?</p>
       <div class="row2"><button class="btn ghost" data-n="5">Short · 5 words</button><button class="btn" data-n="10">Shift · 10 words</button><button class="btn ghost" data-n="20">Long · 20 words</button></div>
-      ${HOOKS.charity && HOOKS.charity.on() ? `<div class="charity"><p>${rich(HOOKS.charity.text)}</p><button class="btn warm" data-n="10" data-c="1">💛 Work 10 words for Theo’s jar</button></div>` : ''}`, { onClose: () => res(0) });
-    body.querySelectorAll('button[data-n]').forEach(b => b.onclick = () => { charity = !!b.dataset.c; res(+b.dataset.n); closePanel(); });
+      ${HOOKS.causes.map((c, i) => c.on() ? `<div class="charity"><p>${rich(c.text)}</p><button class="btn warm" data-n="10" data-c="${i}">💛 Work 10 words for ${c.label}</button></div>` : '').join('')}`, { onClose: () => res(0) });
+    body.querySelectorAll('button[data-n]').forEach(b => b.onclick = () => { charity = b.dataset.c !== undefined ? HOOKS.causes[+b.dataset.c] : null; res(+b.dataset.n); closePanel(); });
   });
   if (!n) return null;
   let k = 0; const rig = workRig(id); if (rig) rig.begin();   // inside the shop: watch the work happen
-  const r = await spellRound({ n, pay: !charity, title: `${charity ? '💛 ' : J.icon} ${J.job} · ${J.name}${charity ? ' · for Theo’s jar' : ''}`, scene: rig ? J.scene : `${J.scene}<div class="jobart"></div>`,
+  const r = await spellRound({ n, pay: !charity, title: `${charity ? '💛 ' : J.icon} ${J.job} · ${J.name}${charity ? ' · for ' + charity.label : ''}`, scene: rig ? J.scene : `${J.scene}<div class="jobart"></div>`,
     art: (ok, e) => { if (rig) { if (ok) rig.hit(e.w); else rig.miss(); return; }
       const a = $('.sp-scene .jobart'); if (!a) return; const s = document.createElement('span'); s.textContent = ok ? J.ok[k++ % J.ok.length] : J.no; a.appendChild(s); } });
   if (rig) rig.end();
   const before = G.stats.shifts[id] || 0;
   if (r.right + r.missed >= Math.min(5, n)) { G.stats.shifts[id] = before + 1; const now = rankOf(before + 1); if (now !== rankOf(before)) { banner(now, J.name, '#ffd977', 3000); SFX.levelup(); addCoins(5, `promotion bonus: ${now}!`); } }
-  if (charity) { if (r.right) await HOOKS.charity.add(r.right, boss ? boss.short : J.name); }
+  if (charity) { if (r.right) await charity.add(r.right, boss ? boss.short : J.name); }
   else if (r.right) toast(`Shift done: <b>${r.right}</b> word${r.right === 1 ? '' : 's'} spelled, <b>${r.right}</b> Lumen${r.right === 1 ? '' : 's'} earned.`);
   save(); return r;
 }
