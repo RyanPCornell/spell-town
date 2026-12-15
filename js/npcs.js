@@ -37,6 +37,7 @@ export const NPCS = {
   zephyr:    { name: 'Zephyr Gale', short: 'Zephyr', vrm: 'towns-m', tint: { top: '#3a8ad8', hair: '#e8c070' }, shop: 'brooms', title: 'Broom-maker and racer' },
   mirabel:   { name: 'Madame Mirabel', short: 'Madame Mirabel', vrm: 'towns-f', tint: { top: '#5a2a9a', hair: '#1a1412' }, shop: 'wonder', title: 'Keeper of the Wonder Emporium' },
   starburst: { name: 'Hilde Starburst', short: 'Hilde', vrm: 'brack', tint: { top: '#b8282e' }, shop: 'fireworks', title: 'Fireworks-maker', scale: 1.15 },
+  plum:      { name: 'Odette Plum', short: 'Mrs. Plum', vrm: 'grandma', tint: { top: '#7a3a5a', hair: '#e8e0d8' }, shop: 'nook', title: 'Keeper of the Cozy Nook', smile: 0.4 },
   salt:      { name: 'Old Salt Marrow', short: 'Old Salt', vrm: 'towns-m', tint: { top: '#1a2a4a', hair: '#d8d8e0' }, shop: 'tackle', title: 'Fisher' },
   barnaby:   { name: 'Barnaby Hale', short: 'Barnaby', vrm: 'dad', tint: { top: '#4a7a3a', hair: '#a0442a' }, shop: 'stables', title: 'Stable-keeper' },
   wynn:      { name: 'Wynn Featherby', short: 'Wynn', vrm: 'stu-c', tint: { top: '#8a5a2a', hair: '#c8783a' }, shop: 'aerie', title: 'Hippogriff keeper', kid: true },
@@ -48,7 +49,7 @@ export const NPCS = {
   ada:       { name: 'Ada Finch', short: 'Ada', vrm: 'ada', at: [8, -41.2, 3.4], title: 'Visiting from Quillmoor', kid: true },
   keeper:    { name: 'Lumen Light’s keeper, Morrow', short: 'Morrow', vrm: 'delgado', tint: { top: '#2a4a6a', hair: '#e8e8f0' }, at: [86, 190, 0.4], title: 'Lighthouse keeper' },
   theo:      { name: 'Theo Hazelby', short: 'Theo', vrm: 'theo', tint: { top: '#c8843a' }, at: [-32.1, -55.1, Math.PI], title: 'Nana Hazel’s grandson', kid: true, smile: 0.3 },
-  wim:       { name: 'Wim Fairweather', short: 'Wim', vrm: 'kid-c', tint: { top: '#3a7ab8' }, at: [17, 44.8, 0], title: 'Pip’s little brother, six and three quarters', kid: true, sit: true },
+  wim:       { name: 'Wim Fairweather', short: 'Wim', vrm: 'kid-c', tint: { top: '#3a7ab8' }, at: [16.5, 44.75, 0], title: 'Pip’s little brother', kid: true, sit: true },
   hazel:     { name: 'Hazel Hazelby', short: 'Nana Hazel', vrm: 'grandma', tint: { top: '#4a5a9a', hair: '#ecebf2' }, at: [-34.4, -54.2, Math.PI], title: 'Schoolteacher, fifty years', hidden: true, smile: 0.4 },
   morwenna:  { name: 'Morwenna Quell', short: 'Morwenna', vrm: 'nightingale', tint: { top: '#150f2a', hair: '#e8e8f0' }, at: [0, 0, 0], title: 'The Unwriter', hidden: true, smile: 0 },
 };

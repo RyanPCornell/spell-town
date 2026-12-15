@@ -32,6 +32,7 @@ export function groundAt(x, z, y = 0) {
   for (const I of ISLANDS) { const d = Math.hypot(x - I.x, z - I.z); if (d < I.r && y > I.y - 3) h = Math.max(h, I.y + 0.4 * (1 - d / I.r)); }
   if (x > -3 && x < 3 && z > 96 && z < 128) h = Math.max(h, 0.35);   // the pier
   if (Math.hypot(x - 92, z - 196) < 10.5) h = Math.max(h, 0.5);      // the lighthouse rock
+  h = Math.max(h, K.stepAt(x, z));                                     // door steps, the Town Hall portico
   return h;
 }
 export function waterAt(x, z) {
@@ -296,6 +297,10 @@ export async function buildWorld(E, progress = () => {}) {
   };
   // collisions
   W.grid = gridOf(W.blockers);
+  // buildings that appear later (a barn raised by a quest) join the collision grid too
+  const cellsOf = b => { const C = W.grid.C, r = Math.hypot(b.hw, b.hd) + 1, out = []; for (let i = Math.floor((b.x - r) / C); i <= Math.floor((b.x + r) / C); i++) for (let j = Math.floor((b.z - r) / C); j <= Math.floor((b.z + r) / C); j++) out.push(i + ',' + j); return out; };
+  W.addBlocker = b => { W.blockers.push(b); for (const k of cellsOf(b)) { if (!W.grid.has(k)) W.grid.set(k, []); W.grid.get(k).push(b); } return b; };
+  W.removeBlocker = b => { if (!b) return; W.blockers = W.blockers.filter(x => x !== b); for (const k of cellsOf(b)) { const l = W.grid.get(k); if (l) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } } };
   W.collide = (p, r = 0.35, y = 0) => collide(W, p, r, y);
   W.groundAt = groundAt; W.waterAt = waterAt; W.districtAt = districtAt;
   progress(0.95, 'Opening the shops...');
@@ -378,7 +383,7 @@ function townHall(B, W, L) {
   const info = K.house(B, base, { w: 20, d: 12, fl: 3, col: '#e0d4c0', roof: '#3a4a6a', seed: 5, timber: false, ridge: true, door: '#4a2a1a' });
   // portico: columns, steps and a pediment
   for (let k = -2; k <= 2; k++) { B.add('stone', new THREE.CylinderGeometry(0.42, 0.5, 7.2, 16), K.at(base, k * 3, 3.6 + 0.6, 8.4), '#e8e0d4'); }
-  K.box(B, 'stone', base, 0, 0.3, 8.9, 16, 0.6, 4.0, '#b8b0c0'); K.box(B, 'stone', base, 0, 0.15, 11.2, 16, 0.3, 1.2, '#a8a0b0');
+  K.box(B, 'stone', base, 0, 0.3, 8.9, 16, 0.6, 4.0, '#b8b0c0'); K.box(B, 'stone', base, 0, 0.15, 11.2, 16, 0.3, 1.2, '#a8a0b0'); K.addStep(base, 0, 8.9, 16, 4.0, 0.6); K.addStep(base, 0, 11.2, 16, 1.2, 0.3);
   K.box(B, 'stone', base, 0, 8.2, 8.4, 15.6, 0.7, 2.4, '#e0d8cc');
   const ped = K.gable(15.6, 2.6, 2.4, 0.2); B.add('stone', ped.ends, K.at(base, 0, 8.55, 8.4, Math.PI / 2), '#e8e0d4'); B.add('roof', ped.roof, K.at(base, 0, 8.55, 8.4, Math.PI / 2), '#3a4a6a', { keepUV: true });
   // a copper dome with a lantern on top

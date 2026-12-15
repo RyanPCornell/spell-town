@@ -10,6 +10,7 @@ import { SFX } from './audio.js';
 import { makeVRMPerson } from './vrm.js';
 import { ART } from './cfg.js';
 import { tint } from './look.js';
+import { G } from './save.js';
 
 const O = new THREE.Vector3(0, 600, -340);   // where rooms are built
 let E, W, P, CB, saved = null;
@@ -24,7 +25,7 @@ const DEF = {
   gazette:  { wares: ['paper', 'book'], feat: ['hangpapers'], st: 'press', wall: '#e4e0d4', floor: '#5a4030', pal: ['#e8e4d8', '#d0c8b8', '#3a3a3a'] },
   florist:  { wares: ['pot', 'pot', 'vase'], feat: ['baskets', 'vines'], st: 'bloom', wall: '#e8f0dc', floor: '#7a5a3a', pal: ['#ff8ab0', '#ffd060', '#b08aff', '#ff6a6a', '#8ad8ff', '#ffffff'] },
   guild:    { wares: ['lantern', 'can'], feat: ['ladders', 'fire'], st: 'lamps', wall: '#e8c890', floor: '#5a3a22', pal: ['#3a2a1a', '#8a6a3a', '#c8a050'] },
-  library:  { wares: ['book'], feat: ['tallshelves', 'tables', 'floatbooks'], st: 'books', wall: '#c8b490', floor: '#4a3020', pal: ['#8a2a2a', '#2a4a7a', '#2a6a3a', '#7a5a1a', '#5a2a6a', '#a8742a'], big: true },
+  library:  { wares: ['book'], feat: ['tallshelves', 'tables', 'floatbooks', 'cats'], st: 'books', wall: '#c8b490', floor: '#4a3020', pal: ['#8a2a2a', '#2a4a7a', '#2a6a3a', '#7a5a1a', '#5a2a6a', '#a8742a'], big: true },
   potions:  { wares: ['bottle', 'jar'], feat: ['cauldron', 'herbs'], st: 'bottles', wall: '#b8d8c4', floor: '#4a3a2a', pal: ['#5aff9a', '#ff5ab0', '#5ac8ff', '#ffd040', '#c07aff'] },
   toys:     { wares: ['block', 'ball', 'bear'], feat: ['train', 'tables'], st: 'toys', wall: '#f4d6b0', floor: '#8a5a32', pal: ['#e84a4a', '#4a8ae8', '#f0c040', '#4ac070', '#c060d0'] },
   sweets:   { wares: ['candyjar', 'box'], feat: ['tables'], wall: '#f8d0dc', floor: '#8a5a4a', pal: ['#ff7ab0', '#ffd0e8', '#a0e8ff', '#fff07a', '#b8ffb0'] },
@@ -34,11 +35,13 @@ const DEF = {
   hatter:   { wares: ['hat', 'box'], feat: ['hatstands'], wall: '#c8e0e8', floor: '#4a3a2a', pal: ['#2a2a3a', '#6a2a8a', '#2a6a7a', '#a83a3a', '#e8d8b0'] },
   gilt:     { wares: ['gem', 'box'], feat: ['cases'], wall: '#f4e8c4', floor: '#4a2a1a', pal: ['#ff4a8a', '#4ad0ff', '#7aff8a', '#ffd040', '#c08aff'] },
   wands:    { wares: ['wandbox'], feat: ['floatbooks'], wall: '#b8acd4', floor: '#3a2a3a', pal: ['#4a3a2a', '#2a2a3a', '#6a4a3a', '#3a2a4a'] },
-  books:    { wares: ['book'], feat: ['tallshelves', 'tables'], wall: '#dcc8a8', floor: '#4a3020', pal: ['#8a2a2a', '#2a4a7a', '#2a6a3a', '#7a5a1a', '#5a2a6a'] },
-  pets:     { wares: ['basket', 'ball'], feat: ['perches'], wall: '#e4dcb0', floor: '#6a4a2a', pal: ['#c8a060', '#e85a5a', '#5aa8e8', '#f0d060'] },
+  books:    { wares: ['book'], feat: ['tallshelves', 'tables', 'cats'], wall: '#dcc8a8', floor: '#4a3020', pal: ['#8a2a2a', '#2a4a7a', '#2a6a3a', '#7a5a1a', '#5a2a6a'] },
+  pets:     { wares: ['basket', 'ball'], feat: ['perches', 'cats'], wall: '#e4dcb0', floor: '#6a4a2a', pal: ['#c8a060', '#e85a5a', '#5aa8e8', '#f0d060'] },
   brooms:   { wares: ['broom'], feat: ['carpets'], wall: '#c8dcf0', floor: '#5a3a22', pal: ['#8a5a2a', '#c8a050', '#6a3a1a'] },
   wonder:   { wares: ['orb', 'box', 'gem'], feat: ['floatorbs', 'cases'], wall: '#dcc4f0', floor: '#3a2a4a', pal: ['#c08aff', '#7ad0ff', '#ff8ad0', '#ffd070'] },
   fireworks:{ wares: ['rocket', 'box'], feat: ['tables'], wall: '#f4cfc0', floor: '#5a2a22', pal: ['#ff4a4a', '#ffd040', '#4ab0ff', '#7aff7a', '#ff8ad0'] },
+  inn:      { home: true, wares: ['book'], feat: [], wall: '#ecd8bc', floor: '#6a4428', pal: ['#7a4aa8'] },
+  nook:     { wares: ['pot', 'lantern', 'vase', 'box', 'basket'], feat: ['fire', 'tables', 'cats'], wall: '#f2dcc4', floor: '#7a5232', pal: ['#c84a5a', '#4a8ae8', '#e8a040', '#4ac070', '#8a4ad8'] },
   tackle:   { wares: ['can', 'box'], feat: ['nets'], wall: '#c4d4d4', floor: '#5a4a3a', pal: ['#3a6a7a', '#c8a060', '#8a3a2a', '#e8e0c8'] },
 };
 export const hasRoom = id => !!DEF[id];
@@ -118,6 +121,17 @@ function add(p, geo, mat, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) { const m
 const bx = (p, w, h, d, mat, x, y, z, ry = 0) => add(p, new THREE.BoxGeometry(w, h, d), mat, x, y, z, ry);
 const cy = (p, r1, r2, h, mat, x, y, z, s = 16) => add(p, new THREE.CylinderGeometry(r1, r2, h, s), mat, x, y, z);
 const sp = (p, r, mat, x, y, z, sx = 1, sy = 1, sz = 1) => { const m = add(p, new THREE.SphereGeometry(r, 16, 12), mat, x, y, z); m.scale.set(sx, sy, sz); return m; };
+// a cat, curled up asleep: nose tucked under the tail, breathing slowly
+function sleepyCat(p, R, x, y, z, ry = 0, coat = '#d8843a', s = 1) {
+  const c = new THREE.Group(); c.position.set(x, y, z); c.rotation.y = ry; c.scale.setScalar(s); p.add(c); const fur = M(coat, { roughness: 0.95 }), pale = M('#f4e8d8', { roughness: 0.95 }), ink = M('#2a1a14');
+  const body = sp(c, 0.2, fur, 0, 0.1, 0, 1.15, 0.6, 1.0); sp(c, 0.12, pale, 0.08, 0.06, 0.1, 1, 0.5, 0.9);
+  const head = new THREE.Group(); head.position.set(0.17, 0.11, 0.08); c.add(head); sp(head, 0.1, fur, 0, 0, 0, 1, 0.85, 1); sp(head, 0.045, pale, 0.07, -0.025, 0.03, 1, 0.8, 1);
+  for (const k of [-1, 1]) { const e = add(head, new THREE.ConeGeometry(0.035, 0.07, 4), fur, 0.0, 0.08, k * 0.05, 0, 0, k * -0.3); e.rotation.x = k * 0.35;
+    const lid = add(head, new THREE.TorusGeometry(0.018, 0.004, 4, 8, Math.PI), ink, 0.085, 0.015, k * 0.035, Math.PI / 2, 0, Math.PI); lid.scale.set(1, 1, 1); }
+  const tail = add(c, new THREE.TorusGeometry(0.2, 0.035, 6, 18, Math.PI * 1.15), fur, 0, 0.05, 0, 0, Math.PI / 2, 0); tail.rotation.set(Math.PI / 2, 0, -0.4);
+  const ph = Math.random() * 6; R.tickers.push((dt, t) => { const b = Math.sin(t * 1.6 + ph) * 0.04; body.scale.set(1.15, 0.6 + b * 0.6, 1.0 + b * 0.3); head.position.y = 0.11 + b * 0.04; });
+  return c;
+}
 function halo(p, col, s, x, y, z, op = 0.7) { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: GT, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: op })); h.scale.setScalar(s); h.position.set(x, y, z); p.add(h); return h; }
 function plane(p, w, h, map, x, y, z, ry = 0, rx = 0, o = {}) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial(Object.assign({ map, transparent: true, roughness: 0.8, side: THREE.DoubleSide }, o))); m.position.set(x, y, z); m.rotation.set(rx, ry, 0); p.add(m); return m; }
 const ease = k => k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -205,6 +219,7 @@ function build(id) {
   sp(dg, 0.05, M('#c8a050', { metalness: 0.8, roughness: 0.3 }), 0.55, 1.15, 0.1);
   plane(dg, 1.4, 0.35, wordTex('Way Out', { color: '#ffe8b0', glow: '#ffb050', font: '"EB Garamond", Georgia, serif', weight: 600 }), 0, 2.85, 0.06);
   R.door = new THREE.Vector3(0, 0, d / 2 - 1.2);
+  if (D.home) return homeRoom(R);
   // rug
   plane(g, 3.2, 4.6, rugTex(L.roof, '#e8c880'), 0, 0.012, 1.2, 0, -Math.PI / 2, { transparent: false });
   // the counter, the keeper's spot and the wall of wares behind it
@@ -246,6 +261,121 @@ function build(id) {
     for (const z of [-d / 2 + 1.2, d / 2 - 1.4]) { cy(g, 0.28, 0.22, 0.5, M('#9a5a3a'), x, 0.25, z, 14); for (let k = 0; k < 9; k++) { const f = sp(g, 0.09, M('#3a7a3a'), x + Math.cos(k * 0.7) * 0.18, 0.75 + (k % 3) * 0.12, z + Math.sin(k * 0.7) * 0.18, 0.6, 2.2, 0.6); f.rotation.z = Math.cos(k * 0.7) * 0.5; f.rotation.x = Math.sin(k * 0.7) * 0.5; } } }
   return R;
 }
+// ------------------------------------------------------------------ your room at the Inkpot Inn
+// The bed, the fire and the mirror are always here. Everything you buy for your room has its own place, and appears
+// there the next time you walk in (unless you put it away from your bag).
+const roomHas = id => (G.inv[id] || 0) > 0 && !((G.room || {}).away || []).includes(id);
+function homeRoom(R) {
+  const { g, w, d, h } = R, wood = M('#6a4428'), dark = M('#3a2414'), solid = (x, z, hw, hd) => R.solids.push({ x, z, hw, hd });
+  const quilt = (G.room && G.room.quilt) || '#7a4aa8';
+  R.acts = [];
+  // the fireplace, in the middle of the back wall
+  const fz = -d / 2 + 0.35, st = M('#9a8a84');
+  bx(g, 2.8, 2.5, 0.7, st, 0, 1.25, fz); bx(g, 1.3, 1.05, 0.3, M('#140c08'), 0, 0.6, fz + 0.22); bx(g, 3.2, 0.16, 0.95, dark, 0, 1.55, fz + 0.08);
+  bx(g, 3.0, 0.1, 0.5, st, 0, 0.05, fz + 0.6);
+  for (let i = 0; i < 3; i++) cy(g, 0.07, 0.07, 0.9, M('#5a3a1a'), -0.15 + (i % 2) * 0.1, 0.2 + (i > 1 ? 0.12 : 0), fz + 0.25 + i * 0.06).rotation.z = Math.PI / 2;
+  const fl = []; for (let i = 0; i < 5; i++) fl.push(halo(g, i % 2 ? '#ff8a2a' : '#ffd060', 0.5, -0.4 + i * 0.2, 0.45, fz + 0.3, 0.9));
+  R.tickers.push((dt, t) => fl.forEach((f, i) => { f.scale.set(0.35 + Math.sin(t * 9 + i) * 0.08, 0.55 + Math.sin(t * 11 + i * 2) * 0.16, 1); f.position.y = 0.45 + Math.sin(t * 7 + i) * 0.05; }));
+  halo(g, '#ff9a40', 2.8, 0, 0.7, fz + 0.8, 0.28); R.lanterns.push(new THREE.Vector3(O.x, O.y + 0.9, O.z + fz + 1.2));
+  // on the mantel: two candlesticks and a little framed word
+  for (const sx of [-1.2, 1.2]) { cy(g, 0.05, 0.07, 0.3, M('#c8a050', { metalness: 0.8, roughness: 0.3 }), sx, 1.78, fz + 0.1, 10); cy(g, 0.03, 0.03, 0.16, M('#f4ecd8'), sx, 2.0, fz + 0.1, 8); const c = halo(g, '#ffc070', 0.22, sx, 2.13, fz + 0.1, 0.9); R.tickers.push((dt, t) => c.scale.setScalar(0.2 + Math.sin(t * 12 + sx) * 0.03)); }
+  plane(g, 1.2, 0.5, wordTex(G.name || 'Home', { color: '#ffe8b0', bg: '#4a2a5a', round: 14, font: '"EB Garamond", Georgia, serif', size: 60 }), 0, 1.92, fz + 0.36, 0, -0.12);
+  solid(0, fz, 1.5, 0.5);
+  R.acts.push({ x: 0, z: fz + 1.5, r: 1.6, label: 'Rest by the fire', icon: '🔥', act: 'rest' });
+  // the bed, in the back left corner, headboard to the wall
+  const bxp = -w / 2 + 1.35, bzp = -d / 2 + 1.55;
+  const bed = new THREE.Group(); bed.position.set(bxp, 0, bzp); g.add(bed);
+  bx(bed, 2.0, 1.4, 0.14, wood, 0, 0.7, -1.25); bx(bed, 2.0, 0.6, 0.12, wood, 0, 0.3, 1.25);
+  for (const sx of [-0.95, 0.95]) for (const sz of [-1.25, 1.25]) cy(bed, 0.07, 0.07, sz < 0 ? 1.55 : 0.75, wood, sx, sz < 0 ? 0.78 : 0.38, sz, 8);
+  bx(bed, 1.9, 0.28, 2.4, M('#f4ecdc'), 0, 0.42, 0); bx(bed, 1.96, 0.12, 1.7, M(quilt, { roughness: 1 }), 0, 0.6, 0.35);
+  for (const sx of [-0.45, 0.45]) sp(bed, 0.32, M('#fbf6ec', { roughness: 1 }), sx, 0.66, -0.9, 1.1, 0.35, 0.7);
+  for (let k = 0; k < 5; k++) bx(bed, 1.97, 0.125, 0.06, M('#ffd977', { roughness: 1 }), 0, 0.6, -0.35 + k * 0.35);
+  solid(bxp, bzp, 1.05, 1.35);
+  // the mirror, back wall to the right of the fire
+  const mx = w / 2 - 2.2, mg = new THREE.Group(); mg.position.set(mx, 1.75, -d / 2 + 0.06); g.add(mg);
+  const fr = add(mg, new THREE.TorusGeometry(0.62, 0.07, 8, 32), M('#c8a050', { metalness: 0.8, roughness: 0.3 }), 0, 0, 0.02); fr.scale.set(0.8, 1.2, 1);
+  const gl = add(mg, new THREE.CircleGeometry(0.6, 32), new THREE.MeshStandardMaterial({ color: '#b8c8e0', metalness: 0.9, roughness: 0.08, emissive: '#2a3a5a', emissiveIntensity: 0.3 }), 0, 0, 0); gl.scale.set(0.8, 1.2, 1);
+  const shine = halo(mg, '#c8d8ff', 0.9, -0.18, 0.3, 0.05, 0.35); R.tickers.push((dt, t) => { shine.material.opacity = 0.25 + Math.sin(t * 0.8) * 0.1; });
+  bx(g, 1.3, 0.9, 0.5, wood, mx, 0.45, -d / 2 + 0.3); bx(g, 1.4, 0.06, 0.56, dark, mx, 0.92, -d / 2 + 0.3); solid(mx, -d / 2 + 0.3, 0.7, 0.3);
+  R.acts.push({ x: mx, z: -d / 2 + 1.4, r: 1.3, label: 'Look in the mirror', icon: '🪞', act: 'mirror' });
+  // the trophy shelf, on the right wall: a little gold cup for every five quests finished
+  const done = Object.keys(G.quests || {}).filter(id => G.quests[id].done).length, tx = w / 2 - 0.2;
+  bx(g, 0.3, 0.06, 2.6, dark, tx, 1.7, 0.3); bx(g, 0.3, 0.06, 2.6, dark, tx, 2.3, 0.3);
+  const cups = Math.min(10, Math.ceil(done / 5)), gold = M('#ffd060', { metalness: 0.85, roughness: 0.25 });
+  for (let i = 0; i < cups; i++) { const y = i < 5 ? 1.73 : 2.33, z = -0.7 + (i % 5) * 0.5; cy(g, 0.04, 0.06, 0.05, gold, tx, y + 0.03, z, 10); cy(g, 0.02, 0.02, 0.1, gold, tx, y + 0.1, z, 6); cy(g, 0.09, 0.04, 0.14, gold, tx, y + 0.22, z, 12); }
+  if (!cups) plane(g, 2.2, 0.32, wordTex('room for trophies', { color: '#e8d4a8', font: '"EB Garamond", Georgia, serif', size: 44 }), tx - 0.12, 2.0, 0.3, -Math.PI / 2);
+  R.acts.push({ x: w / 2 - 1.5, z: 0.3, r: 1.2, label: 'Your trophy shelf', icon: '🏆', act: 'mirror' });
+  // a rug, unless you bought the round rainbow one
+  if (!roomHas('d_rug')) plane(g, 3.2, 4.2, rugTex('#4a2a5a', '#e8c880'), 0, 0.012, 1.0, 0, -Math.PI / 2, { transparent: false });
+  // lights
+  chandelier(R, 0, h, 1.8);
+  // everything you have bought for it
+  for (const id in DECOR) if (roomHas(id)) { try { DECOR[id](R); } catch (e) { console.warn(id, e); } }
+  R.browse = []; R.seats = [];
+  return R;
+}
+const DECOR = {
+  d_armchair(R) { const g = new THREE.Group(); g.position.set(1.9, 0, -R.d / 2 + 2.6); g.rotation.y = -2.5; R.g.add(g); const v = M('#9a2a3a', { roughness: 1 });
+    bx(g, 1.0, 0.35, 0.9, v, 0, 0.35, 0); bx(g, 1.0, 0.85, 0.22, v, 0, 0.75, -0.4); for (const s of [-1, 1]) bx(g, 0.2, 0.55, 0.9, v, s * 0.5, 0.5, 0); bx(g, 0.78, 0.12, 0.66, M('#c84a5a', { roughness: 1 }), 0, 0.58, 0.08);
+    for (const s of [-1, 1]) for (const t of [-1, 1]) cy(g, 0.04, 0.03, 0.18, M('#3a2414'), s * 0.42, 0.09, t * 0.36, 6);
+    R.solids.push({ x: 1.9, z: -R.d / 2 + 2.6, hw: 0.6, hd: 0.6 }); },
+  d_cushions(R) { const cols = ['#e8a040', '#4a8ae8', '#e84a8a']; cols.forEach((c, i) => { const m = sp(R.g, 0.38, M(c, { roughness: 1 }), -1.5 + i * 0.5, 0.12, -R.d / 2 + 2.3 + (i % 2) * 0.5, 1, 0.35, 1); m.rotation.y = i; }); },
+  d_bookcase(R) { const x = -R.w / 2 + 0.3, sg = new THREE.Group(); sg.position.set(x, 0, -0.3); sg.rotation.y = Math.PI / 2; R.g.add(sg);
+    bx(sg, 2.2, 2.6, 0.06, M('#3a2414'), 0, 1.3, -0.2); for (const ex of [-1.1, 1.1]) bx(sg, 0.08, 2.6, 0.5, M('#4a2c18'), ex, 1.3, 0);
+    books(sg, 4, 2.0, ['#8a2a2a', '#2a4a7a', '#2a6a3a', '#7a5a1a', '#5a2a6a']);
+    R.solids.push({ x: x + 0.05, z: -0.3, hw: 0.3, hd: 1.15 }); },
+  d_lamp(R) { const x = -R.w / 2 + 2.75, z = -R.d / 2 + 0.6; cy(R.g, 0.05, 0.09, 0.9, M('#e8e0d0'), x, 0.45, z, 10);
+    const cap = add(R.g, new THREE.SphereGeometry(0.34, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), M('#e84a5a', { emissive: '#ff6a5a', emissiveIntensity: 0.5 }), x, 0.88, z); cap.scale.y = 0.75;
+    for (let k = 0; k < 6; k++) sp(R.g, 0.045, M('#fff4e0', { emissive: '#ffffff', emissiveIntensity: 0.3 }), x + Math.cos(k) * 0.22, 1.02 + (k % 2) * 0.05, z + Math.sin(k) * 0.22);
+    halo(R.g, '#ffb090', 1.6, x, 0.8, z, 0.4); R.solids.push({ x, z, hw: 0.2, hd: 0.2 }); },
+  d_plant(R) { const x = R.w / 2 - 0.6, z = -R.d / 2 + 0.7; cy(R.g, 0.3, 0.22, 0.55, M('#b85a3a'), x, 0.27, z, 14);
+    for (let k = 0; k < 14; k++) { const a = k * 0.9, f = sp(R.g, 0.1, M(k % 3 ? '#3a8a3a' : '#4aa04a'), x + Math.cos(a) * 0.22, 0.85 + (k % 4) * 0.12, z + Math.sin(a) * 0.22, 0.55, 2.6, 0.55); f.rotation.z = Math.cos(a) * 0.6; f.rotation.x = Math.sin(a) * 0.6; }
+    R.solids.push({ x, z, hw: 0.32, hd: 0.32 }); },
+  d_fishbowl(R) { const x = -R.w / 2 + 0.7, z = 2.0; cy(R.g, 0.25, 0.3, 0.85, M('#5a3a22'), x, 0.42, z, 12);
+    sp(R.g, 0.3, new THREE.MeshStandardMaterial({ color: '#a8d8ff', transparent: true, opacity: 0.35, roughness: 0.05 }), x, 1.13, z);
+    const fish = new THREE.Group(); fish.position.set(x, 1.1, z); R.g.add(fish); const f = sp(fish, 0.06, M('#ff8a2a', { emissive: '#ff6a00', emissiveIntensity: 0.3 }), 0.14, 0, 0, 1.6, 1, 0.7); add(fish, new THREE.ConeGeometry(0.05, 0.08, 6), M('#ff8a2a'), 0.25, 0, 0, 0, 0, Math.PI / 2);
+    R.tickers.push((dt, t) => { fish.rotation.y = t * 0.9; fish.position.y = 1.1 + Math.sin(t * 2) * 0.04; f.rotation.y = Math.PI / 2; });
+    R.solids.push({ x, z, hw: 0.32, hd: 0.32 }); },
+  d_telescope(R) { const x = R.w / 2 - 1.1, z = 3.2, g = new THREE.Group(); g.position.set(x, 0, z); R.g.add(g); const br = M('#c8a050', { metalness: 0.85, roughness: 0.3 });
+    for (let k = 0; k < 3; k++) { const l = cy(g, 0.025, 0.025, 1.3, M('#4a2c18'), Math.cos(k * 2.1) * 0.25, 0.6, Math.sin(k * 2.1) * 0.25, 6); l.rotation.set(Math.sin(k * 2.1) * 0.35, 0, -Math.cos(k * 2.1) * 0.35); }
+    const tube = cy(g, 0.07, 0.1, 1.1, br, 0.15, 1.35, 0, 14); tube.rotation.z = -1.1; R.tickers.push((dt, t) => { tube.rotation.y = Math.sin(t * 0.2) * 0.2; });
+    R.solids.push({ x, z, hw: 0.35, hd: 0.35 }); },
+  d_globe(R) { const x = -R.w / 2 + 1.0, z = R.d / 2 - 1.4; cy(R.g, 0.2, 0.25, 0.08, M('#4a2c18'), x, 0.04, z, 12); cy(R.g, 0.03, 0.03, 0.8, M('#c8a050', { metalness: 0.8 }), x, 0.45, z, 6);
+    const c = canvas(256, 128), cx = c.getContext('2d'); cx.fillStyle = '#3a7ab8'; cx.fillRect(0, 0, 256, 128); cx.fillStyle = '#6ab04a'; [[40, 40, 30, 22], [110, 70, 24, 30], [170, 35, 40, 20], [210, 85, 18, 14], [70, 95, 20, 12]].forEach(([a, b, r1, r2]) => { cx.beginPath(); cx.ellipse(a, b, r1, r2, 0.4, 0, 7); cx.fill(); });
+    const gl = add(R.g, new THREE.SphereGeometry(0.3, 24, 16), new THREE.MeshStandardMaterial({ map: texOf(c), roughness: 0.5 }), x, 1.1, z); gl.rotation.z = 0.4;
+    add(R.g, new THREE.TorusGeometry(0.34, 0.015, 6, 32), M('#c8a050', { metalness: 0.8 }), x, 1.1, z, 0, 0, 0.4);
+    R.tickers.push((dt) => { gl.rotation.y += dt * 0.4; }); R.solids.push({ x, z, hw: 0.3, hd: 0.3 }); },
+  d_canopy(R) { const bxp = -R.w / 2 + 1.35, bzp = -R.d / 2 + 1.55, nv = M('#2a2a6a', { side: THREE.DoubleSide, roughness: 1 });
+    for (const sx of [-0.95, 0.95]) for (const sz of [-1.25, 1.25]) cy(R.g, 0.04, 0.04, 2.4, M('#c8a050', { metalness: 0.7 }), bxp + sx, 1.2, bzp + sz, 8);
+    const top = add(R.g, new THREE.PlaneGeometry(2.0, 2.6), nv, bxp, 2.4, bzp, 0, Math.PI / 2);
+    for (const sx of [-1, 1]) add(R.g, new THREE.PlaneGeometry(2.6, 1.0), nv, bxp + sx * 1.0, 1.95, bzp, Math.PI / 2);
+    for (let k = 0; k < 18; k++) halo(R.g, '#ffe8a0', 0.12, bxp - 0.9 + (k * 0.37) % 1.8, 2.37, bzp - 1.2 + (k * 0.53) % 2.4, 0.9); },
+  d_rug(R) { const c = canvas(256, 256), x = c.getContext('2d'); ['#e84a4a', '#f0a040', '#f0d040', '#4ac070', '#4a8ae8', '#8a4ad8'].forEach((col, i) => { x.fillStyle = col; x.beginPath(); x.arc(128, 128, 126 - i * 20, 0, 7); x.fill(); });
+    const m = add(R.g, new THREE.CircleGeometry(1.9, 40), new THREE.MeshStandardMaterial({ map: texOf(c), roughness: 1 }), 0, 0.013, 1.0, 0, -Math.PI / 2); },
+  d_dollhouse(R) { const x = R.w / 2 - 1.2, z = R.d / 2 - 1.2, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -Math.PI / 2 - 0.4; R.g.add(g);
+    bx(g, 1.0, 0.5, 0.6, M('#4a2c18'), 0, 0.25, 0); bx(g, 0.9, 0.8, 0.5, M('#f0c8d8'), 0, 0.9, 0);
+    const roof = add(g, new THREE.ConeGeometry(0.72, 0.5, 4), M('#8a3a5a'), 0, 1.55, 0, Math.PI / 4); roof.scale.z = 0.62;
+    for (const [a, b] of [[-0.22, 0.75], [0.22, 0.75], [-0.22, 1.08], [0.22, 1.08]]) { bx(g, 0.18, 0.18, 0.02, M('#ffe08a', { emissive: '#ffb040', emissiveIntensity: 0.8 }), a, b, 0.26); }
+    bx(g, 0.16, 0.26, 0.02, M('#5a2a3a'), 0, 0.63, 0.26); R.solids.push({ x, z, hw: 0.55, hd: 0.55 }); },
+  d_desk(R) { const x = R.w / 2 - 0.55, z = 0.3, g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = -Math.PI / 2; R.g.add(g);
+    bx(g, 1.6, 0.07, 0.7, M('#6a4428'), 0, 0.8, 0); for (const sx of [-0.72, 0.72]) bx(g, 0.1, 0.8, 0.6, M('#4a2c18'), sx, 0.4, 0);
+    plane(g, 0.42, 0.3, wordTex('ink', { color: '#2a1a10', bg: '#f4ecd8', font: '"EB Garamond", Georgia, serif', size: 50 }), -0.2, 0.84, 0.05, 0, -Math.PI / 2);
+    cy(g, 0.06, 0.07, 0.1, M('#1a1a3a', { metalness: 0.5 }), 0.4, 0.89, -0.1, 10); const q = add(g, new THREE.ConeGeometry(0.05, 0.45, 6), M('#f4ecdc'), 0.44, 1.1, -0.1, 0, 0, -0.35); q.scale.x = 0.4;
+    R.solids.push({ x, z, hw: 0.4, hd: 0.85 }); },
+  d_stars(R) { const st = []; for (let k = 0; k < 40; k++) st.push(halo(R.g, k % 3 ? '#fff4c0' : '#c8d8ff', 0.14, -R.w / 2 + 0.5 + ((k * 2.37) % (R.w - 1)), R.h - 0.05, -R.d / 2 + 0.5 + ((k * 3.71) % (R.d - 1)), 0.9));
+    R.tickers.push((dt, t) => st.forEach((s, i) => s.material.opacity = 0.55 + Math.sin(t * 1.5 + i * 1.7) * 0.4)); },
+  d_clock(R) { const x = -2.6, z = R.d / 2 - 0.08, g = new THREE.Group(); g.position.set(x, 2.4, z); g.rotation.y = Math.PI; R.g.add(g);
+    bx(g, 0.5, 0.6, 0.2, M('#6a4428'), 0, 0, 0.1); const rf = add(g, new THREE.ConeGeometry(0.42, 0.3, 4), M('#3a2414'), 0, 0.42, 0.1, Math.PI / 4); rf.scale.z = 0.4;
+    cy(g, 0.17, 0.17, 0.02, M('#f4ecd8'), 0, 0.02, 0.21, 24).rotation.x = Math.PI / 2;
+    const hand = bx(g, 0.02, 0.13, 0.01, M('#1a1a1a'), 0, 0.07, 0.23); const pend = new THREE.Group(); pend.position.set(0, -0.3, 0.12); g.add(pend);
+    cy(pend, 0.01, 0.01, 0.5, M('#c8a050', { metalness: 0.8 }), 0, -0.25, 0, 6); cy(pend, 0.07, 0.07, 0.02, M('#c8a050', { metalness: 0.8 }), 0, -0.52, 0, 16).rotation.x = Math.PI / 2;
+    R.tickers.push((dt, t) => { pend.rotation.z = Math.sin(t * 3.2) * 0.3; hand.rotation.z = -t * 0.1; }); },
+  d_fairy(R) { const ls = []; for (const [x0, z0, x1, z1] of [[-R.w / 2 + 0.1, -R.d / 2 + 0.1, R.w / 2 - 0.1, -R.d / 2 + 0.1], [R.w / 2 - 0.1, -R.d / 2 + 0.1, R.w / 2 - 0.1, R.d / 2 - 0.1], [-R.w / 2 + 0.1, R.d / 2 - 0.1, -R.w / 2 + 0.1, -R.d / 2 + 0.1]])
+      for (let k = 0; k <= 22; k++) { const f = k / 22; ls.push(halo(R.g, ['#ff8aa0', '#ffd060', '#8ad0ff', '#a0ff9a'][k % 4], 0.16, x0 + (x1 - x0) * f, R.h - 0.45 - Math.sin(f * Math.PI * 4) ** 2 * 0.25, z0 + (z1 - z0) * f, 0.95)); }
+    R.tickers.push((dt, t) => ls.forEach((s, i) => s.material.opacity = 0.6 + Math.sin(t * 2 + i) * 0.35)); },
+  d_catbed(R) { const x = -2.7, z = -3.0; cy(R.g, 0.45, 0.4, 0.18, M('#8a5a32'), x, 0.09, z, 18); add(R.g, new THREE.TorusGeometry(0.42, 0.08, 8, 24), M('#c8a060', { roughness: 1 }), x, 0.2, z, 0, Math.PI / 2);
+    cy(R.g, 0.38, 0.38, 0.06, M('#e8a0b8', { roughness: 1 }), x, 0.2, z, 18); sleepyCat(R.g, R, x, 0.24, z, 0.6, '#3a3a40', 0.9); R.solids.push({ x, z, hw: 0.45, hd: 0.45 }); },
+};
 function chandelier(R, x, h, z) {
   const g = R.g, m = M('#2a2018', { metalness: 0.7, roughness: 0.4 });
   cy(g, 0.015, 0.015, 1.0, m, x, h - 0.5, z, 6); add(g, new THREE.TorusGeometry(0.55, 0.03, 6, 24), m, x, h - 1.05, z, 0, Math.PI / 2);
@@ -280,6 +410,11 @@ const FEAT = {
   holes(R) { const { g, w } = R, x = w / 2 - 0.2; const fr = new THREE.Group(); fr.position.set(x, 0, 0.6); fr.rotation.y = -Math.PI / 2; g.add(fr);
     bx(fr, 3.2, 2.6, 0.4, M('#5a3a22'), 0, 1.5, 0); for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) { bx(fr, 0.42, 0.36, 0.05, M('#2a1a10'), -1.3 + i * 0.52, 0.55 + j * 0.46, 0.18); if ((i * 3 + j) % 4) bx(fr, 0.3, 0.2, 0.04, M('#f0e8d4'), -1.3 + i * 0.52, 0.53 + j * 0.46, 0.2); }
     R.solids.push({ x: x - 0.1, z: 0.6, hw: 0.3, hd: 1.6 }); },
+  // a sleeping cat on the reading table (Mistress Folio's cat), or a basket of them in the pet shop
+  cats(R) { const { g, w, d } = R;
+    if (R.def.feat.includes('tables')) { sleepyCat(g, R, w / 2 - 2.15, 0.81, -1.75, 2.4, R.id === 'library' ? '#5a5a62' : '#d8843a'); return; }
+    const x = -w / 2 + 1.5, z = 1.2; cy(g, 0.55, 0.45, 0.22, M('#b88a4a', { roughness: 0.95 }), x, 0.11, z, 18); cy(g, 0.47, 0.47, 0.04, M('#c84a5a', { roughness: 1 }), x, 0.2, z, 18);
+    sleepyCat(g, R, x - 0.16, 0.2, z + 0.05, 0.6, '#d8843a'); sleepyCat(g, R, x + 0.2, 0.2, z - 0.1, 3.3, '#8a8a92', 0.85); R.solids.push({ x, z, hw: 0.55, hd: 0.55 }); },
   perches(R) { const { g, w, d } = R; for (const z of [-2.5, 3.6]) { const x = w / 2 - 1.2; cy(g, 0.04, 0.05, 1.6, M('#5a3a22'), x, 0.8, z, 8); cy(g, 0.03, 0.03, 0.9, M('#5a3a22'), x, 1.6, z, 8).rotation.z = Math.PI / 2;
       for (const s of [-0.3, 0.3]) owl(g, x + s, 1.66, z, R); R.solids.push({ x, z, hw: 0.4, hd: 0.4 }); } },
   hangpapers(R) { const { g, w } = R; for (let i = 0; i < 7; i++) { const x = -w / 2 + 2 + i * 1.3; cy(g, 0.005, 0.005, 0.5, M('#3a2a1a'), x, R.h - 1.0, 3.2, 4); const p = plane(g, 0.5, 0.65, newsTex(['NEWS', 'EXTRA', 'HUSH', 'LANTERNS', 'LETTERS', 'STARS', 'BEE'][i]), x, R.h - 1.55, 3.2, 0.3 * (i % 2 ? 1 : -1)); R.tickers.push((dt, t) => { p.rotation.y = Math.sin(t * 0.7 + i) * 0.25; }); }
@@ -565,7 +700,15 @@ export function initRooms(e, w, p, cb) {
     if (dx > 0 && cx > x1) k = Math.min(k, (x1 - tx) / dx); if (dx < 0 && cx < x0) k = Math.min(k, (x0 - tx) / dx);
     if (dz > 0 && cz > z1) k = Math.min(k, (z1 - tz) / dz); if (dz < 0 && cz < z0) k = Math.min(k, (z0 - tz) / dz);
     if (dy > 0 && cy2 > y1) k = Math.min(k, (y1 - ty) / dy);
-    k = Math.max(0.05, k); return [tx + dx * k, ty + dy * k, tz + dz * k]; };
+    k = Math.max(0.05, k); let ox = tx + dx * k, oy = ty + dy * k, oz = tz + dz * k;
+    // squeezed against a wall: rise up and look down over your shoulder, rather than sit inside your hair
+    // squeezed against a wall: swing round toward the middle of the room, rather than sit inside your hair
+    const hd = Math.hypot(ox - tx, oz - tz), hw = Math.hypot(dx, dz);
+    if (hd < 2.2 && hw > 2.4) { let ux = O.x - tx, uz = O.z - tz; const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+      let h = hw; if (ux > 0) h = Math.min(h, (x1 - tx) / ux); if (ux < 0) h = Math.min(h, (x0 - tx) / ux); if (uz > 0) h = Math.min(h, (z1 - tz) / uz); if (uz < 0) h = Math.min(h, (z0 - tz) / uz);
+      const f = Math.min(1, (2.2 - hd) / 1.2), sy = Math.min(y1, ty + dy * Math.max(h, 0.1) / hw + 0.4);
+      ox += (tx + ux * h - ox) * f; oz += (tz + uz * h - oz) * f; oy += (sy - oy) * f; }
+    return [ox, oy, oz]; };
   E.onUpdate((dt, t) => { const R = IN.room; if (!R) return; R.tickers.forEach(f => f(dt, t)); R.rig && R.rig.tick(dt, t); (R.people || []).forEach(p => p.tick(dt, t)); });
 }
 function roomCollide(p, r) {
@@ -604,6 +747,7 @@ export function roomSpots() {
   const R = IN.room; if (!R) return []; const out = [], lx = P.pos.x - O.x, lz = P.pos.z - O.z, dist = v => Math.hypot(v.x - lx, v.z - lz);
   const dd = dist(R.door); if (dd < 1.25) out.push({ d: dd, label: 'Step back outside', icon: '🚪', run: () => CB.leave() });
   const k = R.lot.kind;
+  for (const s of R.acts || []) { const dv = dist(s); if (dv < s.r) out.push({ d: dv, label: s.label, icon: s.icon, run: () => CB.home && CB.home(s.act) }); }
   if ((k === 'shop' || k === 'both') && dist(R.counter) < 1.8) out.push({ d: dist(R.counter) + 0.3, label: `Browse the shelves`, icon: '🛍', run: () => CB.shop(R.id) });
   if (R.rig && dist(R.station) < 1.8) out.push({ d: dist(R.station), label: 'Work a shift here', icon: '✒️', run: () => CB.job(R.id) });
   return out;
@@ -624,7 +768,7 @@ function floatWord(R, w) {
 const FOLK = [['towns-f', '#a84a6a', '#6a3a1a'], ['towns-m', '#3a6a8a', '#2a2420'], ['kid-a', '#e8a040'], ['kid-c', '#4a9a6a'], ['stu-a', '#8a4ab0'], ['stu-b', '#c8503a'],
   ['gus', '#5a6a3a'], ['mibs', '#d87aa0'], ['cordelia', '#6a2a4a'], ['stu-d', '#2a7a8a'], ['stu-c', '#7a5aa0'], ['mom', '#b86a3a', '#3a2416'], ['dad', '#3a4a6a', '#8a8a90']];
 let folkN = 0;
-async function folk(R) {
+async function folk(R) { if (R.def.home) return;
   const n = R.def.big ? 3 : 2, people = R.people = [];
   const free = (sp2) => !R.solids.some(s => Math.abs(sp2.x - s.x) < s.hw + 0.35 && Math.abs(sp2.z - s.z) < s.hd + 0.35);
   const spots = R.browse.filter(free), seats = (R.seats || []).slice();

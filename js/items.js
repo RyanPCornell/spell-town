@@ -282,6 +282,27 @@ add('grove', [
 // house items for the Inkpot Inn room (shown in your room and the Trophy shelf)
 add('hearth', [['f_cocoa', 'Mug of Cocoa', 5, 'food', '☕', 'With a marshmallow island in the middle.', { fx: 'cozy', dur: 30 }]]);
 
+// things for your room at the Inkpot Inn: each has its own place in the room, and appears there when you walk in
+const D = (id, name, price, icon, desc) => [id, name, price, 'decor', icon, desc];
+add('nook', [
+  D('d_armchair', 'Velvet Armchair', 75, '🛋', 'A deep red chair by the fire, for reading and for dozing.'),
+  D('d_cushions', 'Floor Cushions', 35, '🟠', 'Three fat cushions for lying in front of the fire.'),
+  D('d_lamp', 'Toadstool Lamp', 45, '🍄', 'A spotted mushroom that glows pink at bedtime.'),
+  D('d_rug', 'Rainbow Rug', 50, '🌈', 'A round rug with every colour in it.'),
+  D('d_desk', 'Writing Desk', 100, '🪶', 'With an inkpot, a quill and a fresh sheet of paper, for practising words.'),
+  D('d_plant', 'Fern in a Pot', 25, '🪴', 'It will grow, if you talk to it. Lettie says so.'),
+  D('d_fairy', 'Fairy Lights', 60, '✨', 'Strings of little coloured lights, all the way round the ceiling.'),
+  D('d_canopy', 'Starry Bed Canopy', 180, '🌌', 'A deep blue canopy over your bed, stitched with tiny glowing stars.'),
+]);
+add('toys', [D('d_dollhouse', 'Little Dollhouse', 140, '🏠', 'A tiny pink house with lit windows. Mr. Tock swears someone lives in it.'),
+  D('d_clock', 'Cuckoo Clock', 95, '🕰', 'Made by Mr. Tock. The pendulum swings and the hands go round.')]);
+add('books', [D('d_bookcase', 'Tall Bookcase', 110, '📚', 'Already full of books. Mistress Folio could not help herself.')]);
+add('pets', [D('d_fishbowl', 'Goldfish Bowl', 55, '🐠', 'A goldfish called Admiral, who swims round and round and round.'),
+  D('d_catbed', 'Cat Basket', 110, '🐈‍⬛', 'With a sleepy black cat in it. She came with the basket. She has decided to stay.')]);
+add('wonder', [D('d_globe', 'Spinning Globe', 90, '🌍', 'It turns all by itself, very slowly, all day long.'),
+  D('d_telescope', 'Brass Telescope', 150, '🔭', 'For the window. The stars over Spell Town are worth a look.'),
+  D('d_stars', 'Ceiling of Stars', 75, '⭐', 'Forty little stars that twinkle on your ceiling.')]);
+
 // quest rewards (not sold in any shop)
 add('rewards', [
   ['h_lamplighter', 'Lamplighter’s Cap', 30, 'wear', '🧢', 'Every lamplighter in Spell Town wears one. Given by Bartholomew Wick.', { slot: 'head', model: 'beanie', color: '#7a3020', hidden: true }],
@@ -310,6 +331,7 @@ export const SHOPS = {
   brooms: { name: 'Broom & Carpet Co.', keeper: 'zephyr', hello: 'Brooms, carpets, wings! If it flies, we fly it first.' },
   wonder: { name: 'The Wonder Emporium', keeper: 'wonder', hello: 'Games, gadgets, gizmos and things nobody has named yet.' },
   fireworks: { name: 'Starburst & Daughters', keeper: 'starburst', hello: 'Ooh, careful with the matches. And the rockets. And me.' },
+  nook: { name: 'The Cozy Nook', keeper: 'plum', hello: 'Come in out of the cold! Everything here is for making a room feel like home.' },
   tackle: { name: 'Old Salt’s Tackle', keeper: 'salt', hello: 'Rods, bait and boats. The fish here talk back, so be polite.' },
   stables: { name: 'Barnaby Stables', keeper: 'barnaby', hello: 'Every horse here has been brushed, fed and told it is wonderful.' },
   aerie: { name: 'The Aerie', keeper: 'wynn', hello: 'Bow before you buy. Hippogriffs remember rudeness for {yonder} years.' },

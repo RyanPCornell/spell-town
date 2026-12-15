@@ -65,6 +65,7 @@ export const LOTS = [
   { id: 'tailor', st: 'market', side: -1, at: 82, w: 12, d: 10, fl: 3, kind: 'shop', name: 'Velour & Thread', icon: '🧵', col: '#c8b8e8', roof: '#3a2a6a' },
   { id: 'hatter', st: 'market', side: -1, at: 58, w: 10, d: 9, fl: 4, kind: 'shop', name: 'Hatter’s Heights', icon: '🎩', col: '#b8d8e0', roof: '#2a4a5a' },
   { id: 'gilt', st: 'market', side: 1, at: 58, w: 10, d: 9, fl: 2, kind: 'shop', name: 'Glimmer & Gilt', icon: '💎', col: '#f0e0b0', roof: '#5a4a1a' },
+  { id: 'nook', st: 'market', side: -1, at: 36, w: 11, d: 9, fl: 2, kind: 'shop', name: 'The Cozy Nook', icon: '🛋', col: '#e8c8a8', roof: '#7a4a2a' },
   { id: 'florist', st: 'market', side: 1, at: 38, w: 11, d: 9, fl: 2, kind: 'job', name: 'Larkspur Blooms', icon: '🌷', col: '#f0d0e0', roof: '#5a2a4a' },
   // Lantern Row, north
   { id: 'guild', st: 'lantern', side: -1, at: 82, w: 13, d: 11, fl: 3, kind: 'job', name: 'The Lamplighters’ Guild', icon: '🏮', col: '#e8c080', roof: '#5a1a1a' },

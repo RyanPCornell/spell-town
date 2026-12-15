@@ -47,10 +47,11 @@ if ('speechSynthesis' in window) { pick(); speechSynthesis.onvoiceschanged = pic
 export function say(text, rate = 0.85) { if (!('speechSynthesis' in window) || !G.settings.voice) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (voice) u.voice = voice; u.rate = rate; u.pitch = 1.05; speechSynthesis.speak(u); }
 
 // ---------------------------------------------------------------- music (Web Audio, seamless loops)
-const LEVEL = { theme: 0.9, hall: 0.85, journey: 0.8, mystery: 0.95, home: 0.85, unspeller: 0.95, farewell: 0.85, maple: 0.6, porch: 0.62, battle: 0.9, forest: 0.9, match: 0.85, memory: 0.85 };
+const OWN = new Set(['bakery', 'toyshop', 'library', 'potions', 'harbor', 'inn']);   // Spell Town's own pieces, in ./music
+const LEVEL = { bakery: 0.7, toyshop: 0.65, library: 0.7, potions: 0.75, harbor: 0.75, inn: 0.7,  theme: 0.9, hall: 0.85, journey: 0.8, mystery: 0.95, home: 0.85, unspeller: 0.95, farewell: 0.85, maple: 0.6, porch: 0.62, battle: 0.9, forest: 0.9, match: 0.85, memory: 0.85 };
 let mctx = null, bus = null, cur = null, want = null, ducked = false; const buf = {}, loading = {};
 function mEnsure() { if (!mctx) { mctx = ac(); bus = mctx.createGain(); bus.gain.value = G.settings.music ? 0.55 : 0; bus.connect(mctx.destination); } return mctx; }
-function mLoad(n) { if (buf[n]) return Promise.resolve(buf[n]); if (!loading[n]) loading[n] = fetch(`${ART}music/${n}.m4a?v=1`).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => mEnsure().decodeAudioData(a, ok, no))).then(b => (buf[n] = b)); return loading[n]; }
+function mLoad(n) { if (buf[n]) return Promise.resolve(buf[n]); if (!loading[n]) loading[n] = fetch(OWN.has(n) ? `music/${n}.m4a?v=1` : `${ART}music/${n}.m4a?v=1`).then(r => r.arrayBuffer()).then(a => new Promise((ok, no) => mEnsure().decodeAudioData(a, ok, no))).then(b => (buf[n] = b)); return loading[n]; }
 function lvl(n) { return (LEVEL[n] || 0.8) * (ducked ? 0.35 : 1); }
 export const music = {
   async cue(n, fade = 2.5) { want = n; if (!mctx) return; if (cur && cur.n === n) return;

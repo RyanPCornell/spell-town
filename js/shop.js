@@ -9,7 +9,7 @@ import { NPCS } from './npcs.js';
 let E, P, useToy = () => {};
 export function initShop(e, p, toyFn) { E = e; P = p; useToy = toyFn; G.hot = G.hot || []; drawHotbar(); }
 
-const TYPE_TAB = { food: 'Treats', treat: 'Treats', shirt: 'Clothes', pants: 'Clothes', wear: 'Clothes', toy: 'Toys & Games', pet: 'Pets', mount: 'Rides', wand: 'Wands & Spells', spell: 'Wands & Spells' };
+const TYPE_TAB = { food: 'Treats', treat: 'Treats', shirt: 'Clothes', pants: 'Clothes', wear: 'Clothes', toy: 'Toys & Games', pet: 'Pets', mount: 'Rides', wand: 'Wands & Spells', spell: 'Wands & Spells', decor: 'For Your Room' };
 const EQUIP_SLOT = it => it.type === 'wear' ? it.slot : it.type === 'shirt' ? 'top' : it.type === 'pants' ? 'bottom' : it.type === 'pet' ? 'pet' : it.type === 'mount' ? 'mount' : it.type === 'wand' ? 'wand' : null;
 export const owns = id => (G.inv[id] || 0) > 0 || (ITEMS[id] && ITEMS[id].price === 0) || G.flags.loan === id;
 export const isOn = id => { const it = ITEMS[id], s = it && EQUIP_SLOT(it); return s && G.equip[s] === id; };
@@ -48,8 +48,9 @@ function card(it, mode) {
   const own = owns(it.id), on = isOn(it.id), cnt = G.inv[it.id] || 0, rich2 = rich(it.name);
   const keepable = !consumable(it) && it.type !== 'spell';
   let pr;
-  if (mode === 'shop') pr = keepable && own ? `<span class="tag">${on ? 'Wearing' : 'Owned'}</span>` : `<span class="lumen"></span>${it.price}`;
-  else pr = on ? '<span class="tag">On</span>' : cnt > 1 ? `×${cnt}` : '';
+  const away = it.type === 'decor' && ((G.room || {}).away || []).includes(it.id);
+  if (mode === 'shop') pr = keepable && own ? `<span class="tag">${it.type === 'decor' ? 'In your room' : on ? 'Wearing' : 'Owned'}</span>` : `<span class="lumen"></span>${it.price}`;
+  else pr = it.type === 'decor' ? `<span class="tag">${away ? 'Put away' : 'In your room'}</span>` : on ? '<span class="tag">On</span>' : cnt > 1 ? `×${cnt}` : '';
   const can = G.coins >= it.price;
   const sw = it.color && (it.type === 'shirt' || it.type === 'pants') ? `<div class="ic sw" style="background:${it.color}"></div>` : `<div class="ic">${it.icon}</div>`;
   return `<div class="item ${own && keepable ? 'owned' : ''} ${on ? 'on' : ''} ${mode === 'shop' && !can && !(own && keepable) ? 'cant' : ''}" data-id="${it.id}">${sw}<div class="nm">${rich2}</div><div class="ds">${rich(it.desc)}</div><div class="pr">${pr}</div></div>`;
@@ -70,19 +71,20 @@ export function openShop(shopId, onBuy) {
 }
 async function clickShop(id, redraw, onBuy) {
   const it = ITEMS[id], keepable = !consumable(it) && it.type !== 'spell';
+  if (it.type === 'decor' && owns(id)) { toast(`${it.icon} That is already in your room at the Inkpot Inn.`); return; }
   if (keepable && owns(id)) { equip(id); redraw(); return; }
   if (it.type === 'spell' && owns(id)) { toast('You already know that spell.'); return; }
   if (G.coins < it.price) { SFX.wrong(); toast(`You need <b>${it.price - G.coins}</b> more Lumens. Spell words at any workplace to earn them!`); return; }
   addCoins(-it.price); G.inv[id] = (G.inv[id] || 0) + 1; SFX.buy(); addHot(id);
   G.stats.bought = (G.stats.bought || 0) + 1;
-  if (it.price >= 400) banner(plain(it.name), 'It is yours!', '#ffd977', 3200); else toast(`${it.icon} Bought ${it.name}!`);
+  if (it.type === 'decor') toast(`${it.icon} Bought ${it.name}! It will be waiting in your room at the Inkpot Inn.`, 5000); else if (it.price >= 400) banner(plain(it.name), 'It is yours!', '#ffd977', 3200); else toast(`${it.icon} Bought ${it.name}!`);
   if (keepable && it.type !== 'treat') equip(id);
   onBuy && onBuy(it); save(); redraw();
 }
 
 // ---------------------------------------------------------------- your bag
 export function openBag() {
-  const tabs = ['Clothes', 'Rides', 'Pets', 'Treats', 'Toys & Games', 'Wands & Spells'];
+  const tabs = ['Clothes', 'Rides', 'Pets', 'Treats', 'Toys & Games', 'Wands & Spells', 'For Your Room'];
   let tab = 'Clothes';
   const draw = () => {
     const mine = Object.keys(G.inv).filter(id => G.inv[id] > 0 && ITEMS[id]).map(id => ITEMS[id]);
@@ -93,7 +95,7 @@ export function openBag() {
       <div class="grid">${shown.length ? shown.map(it => card(it, 'bag')).join('') : `<p class="sub">Nothing here yet. The shops of Spell Town are waiting!</p>`}</div>
       ${tab === 'Clothes' ? `<div class="row2" style="margin-top:14px"><button class="btn ghost" id="bgPlain">Take everything off</button></div>` : ''}`);
     body.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
-    body.querySelectorAll('.item').forEach(c => c.onclick = () => { const it = ITEMS[c.dataset.id]; if (it.type === 'toy' || it.type === 'food') { closePanel(); use(it.id); } else if (it.type === 'spell' || it.type === 'treat') toast(it.type === 'spell' ? 'Spells are cast in wand duels.' : 'Treats are for creatures. Find someone who would like one!'); else { use(it.id); draw(); } drawHotbar(); });
+    body.querySelectorAll('.item').forEach(c => c.onclick = () => { const it = ITEMS[c.dataset.id]; if (it.type === 'toy' || it.type === 'food') { closePanel(); use(it.id); } else if (it.type === 'decor') { G.room = G.room || {}; const aw = G.room.away = G.room.away || [], i = aw.indexOf(it.id); if (i >= 0) aw.splice(i, 1); else aw.push(it.id); save(); SFX.pop(); toast(i >= 0 ? `${it.icon} ${plain(it.name)} goes back in your room.` : `${it.icon} ${plain(it.name)} is put away. Tap it again to bring it back.`); draw(); } else if (it.type === 'spell' || it.type === 'treat') toast(it.type === 'spell' ? 'Spells are cast in wand duels.' : 'Treats are for creatures. Find someone who would like one!'); else { use(it.id); draw(); } drawHotbar(); });
     const pl = body.querySelector('#bgPlain'); if (pl) pl.onclick = () => { for (const s of ['head', 'face', 'back', 'top', 'bottom', 'neck', 'aura']) G.equip[s] = null; redress(); save(); draw(); };
   };
   draw();

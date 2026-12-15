@@ -48,6 +48,15 @@ export function at(base, x, y, z, ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1
   return base ? base.clone().multiply(m) : m;
 }
 export const BOX = new THREE.BoxGeometry(1, 1, 1);
+// steps and platforms you can walk up onto: boxes in a building's frame, kept in a grid so groundAt can find them fast
+const STEP_C = 8, STEP_GRID = new Map(), _v = new THREE.Vector3(), _ax = new THREE.Vector3();
+export function addStep(base, x, z, w, d, h) {
+  const c = new THREE.Vector3(x, 0, z).applyMatrix4(base), ax = new THREE.Vector3(1, 0, 0).transformDirection(base), s = { x: c.x, z: c.z, y: c.y + h, ax: ax.x, az: ax.z, hw: w / 2, hd: d / 2 };
+  const r = Math.hypot(s.hw, s.hd); for (let i = Math.floor((s.x - r) / STEP_C); i <= Math.floor((s.x + r) / STEP_C); i++) for (let j = Math.floor((s.z - r) / STEP_C); j <= Math.floor((s.z + r) / STEP_C); j++) { const k = i + ',' + j; if (!STEP_GRID.has(k)) STEP_GRID.set(k, []); STEP_GRID.get(k).push(s); }
+  return s;
+}
+export function stepAt(x, z) { const l = STEP_GRID.get(Math.floor(x / STEP_C) + ',' + Math.floor(z / STEP_C)); let h = -Infinity; if (!l) return h;
+  for (const s of l) { const dx = x - s.x, dz = z - s.z, lx = dx * s.ax + dz * s.az, lz = -dx * s.az + dz * s.ax; if (Math.abs(lx) <= s.hw && Math.abs(lz) <= s.hd && s.y > h) h = s.y; } return h; }
 export const box = (B, key, base, x, y, z, w, h, d, col, ry = 0, rx = 0, rz = 0) => B.add(key, BOX, at(base, x, y, z, ry, rx, rz, w, h, d), col);
 
 // a gable roof: ridge along local x, span along z. Returns {roof, ends} geometries (ends are the triangular walls).
@@ -149,7 +158,9 @@ export function house(B, base, o) {
   box(B, 'timber', base, 0, 1.2 + 0.6, dz + 0.02, 1.7, 2.6, 0.2, beamC);
   box(B, 'door', base, 0, 1.1 + 0.6, dz + 0.1, 1.3, 2.2, 0.1, o.door || ['#4a2a1a', '#2a3a5a', '#5a2a3a', '#2a4a3a'][(r() * 4) | 0]);
   B.add('glow', new THREE.SphereGeometry(0.06, 6, 4), at(base, 0.42, 1.75, dz + 0.18), '#ffd080');
-  box(B, 'stone', base, 0, 0.32, dz + 0.5, 2.2, 0.64, 1.0, '#8a8290');
+  // two stone stairs up to the door, which you can walk up
+  box(B, 'stone', base, 0, 0.32, dz + 0.3, 2.2, 0.64, 0.6, '#8a8290'); box(B, 'stone', base, 0, 0.16, dz + 0.85, 2.4, 0.32, 0.5, '#7e7684');
+  addStep(base, 0, dz + 0.3, 2.2, 0.6, 0.64); addStep(base, 0, dz + 0.85, 2.4, 0.5, 0.32);
   info.door = new THREE.Vector3(0, 0, dz + 1.4).applyMatrix4(base);
   const lx = 1.25; box(B, 'metal', base, lx, 2.9, dz + 0.3, 0.06, 0.06, 0.5, '#1a1a1a');
   info.lanterns.push(new THREE.Vector3(lx, 2.6, dz + 0.55).applyMatrix4(base));

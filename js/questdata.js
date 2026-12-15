@@ -364,7 +364,7 @@ export const QUESTS = {
   s_kingfisher: { name: 'Kingfisher Two', kind: 'side', giver: 'salt', req: ['m1'], blurb: 'Old Salt’s boat sank at her mooring in the storm. The town has a secret plan.',
     offer: [
       'Mornin’. Or evenin’. When you have fished as long as I have, it is all one long tide.',
-      'See that mooring post, the empty one? That was the Kingfisher’s. Sixty years she carried me. Went down in last week’s storm, right there at the pier, with her nose in the mud.',
+      'Out along Harbor Steps there is a mooring post with nothing tied to it. That was the Kingfisher’s. Sixty years she carried me. Went down in last week’s storm, right beside the pier. You can still see her bow sticking up out of the water.',
       'I am too old to build another. Too {impecunious} to buy one, and that is the truth of it.',
       ['you', 'What will you do now?'],
       'Oh, I will sit here. I sit here every mornin’ anyway.',
@@ -375,7 +375,7 @@ export const QUESTS = {
       { t: 'fund', jar: 'the harbor tin', jarIcon: '🥫', start: 16, goal: 280, text: 'Secretly fill *the harbor tin* on the pier for a new boat for Old Salt. Give Lumens, work shifts for the tin, or ask people he taught to row',
         ask: {
           otis: { give: 15, word: 'oar', say: [
-            'A new boat for Grandpa Salt? Shh! Shh. He is RIGHT there.',
+            'A new boat for Grandpa Salt? Shh! Shh. He hears everything. He can hear a fish think.',
             'He taught me to row when I was five. I rowed in a circle for a whole hour and he said that was the best circle he had ever seen.',
             'Here. That is everything from my skiff fares. Do not tell him. I am very bad at secrets. I might burst.' ] },
           starburst: { give: 30, word: 'spark', say: [
@@ -412,7 +412,7 @@ export const QUESTS = {
       { t: 'gifts', to: 'wim', text: 'Buy Wim’s presents in the shops and give them to him, and invite the fair folk',
         gifts: [
           { item: 't_yoyo', say: ['A glow yo-yo! Look, it lights up when it spins. LOOK. Pip! Pip, look!'] },
-          { item: 'f_cocoa', say: ['Cocoa! With the little marshmallows? Mum says I am only allowed one mug a day. This is my mug today.'] },
+          { item: 'f_cocoa', say: ['Cocoa! With the marshmallow island in the middle? Mum says I am only allowed one mug a day. This is my mug today.'] },
           { item: 'k_lexicon', say: ['A dictionary? For me? Pip says you know all the long words. Now I can learn them too.', 'I am going to start with the longest one. {Kaleidoscope}. K, A, L... I will practise.'] },
           { item: 't_rocket', say: ['A real sky rocket! I cannot even light it. I am going to keep it on my windowsill and look at it.'] } ],
         invite: {

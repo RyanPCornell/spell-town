@@ -26,7 +26,7 @@ const ground = (x, z) => W.groundAt(x, z, 300);
 // ------------------------------------------------------------------ setup
 export function initCauses(e, w, p, chat) {
   E = e; W = w; P = p; CHAT = chat;
-  buildBarn(); buildHarbor(); buildWim();
+  buildBarn(); buildHarbor(); buildWim(); buildCanoe();
   addScripts({ barnNight, saltLaunch, saltWhisper, wimFair });
   // the jars, and charity shifts for each
   jar('s_barn', { name: 'the feed bucket', title: '🪣 Barnaby’s feed bucket', sub: 'For a winter barn for six rescued ponies', pos: () => B.bucketW, onFund: k => fillTo(B.coins, k, 0.36), helped: 'Barnaby takes off his hat and holds it to his chest.',
@@ -112,8 +112,8 @@ function buildBarn() {
 function setBarn(on, lit = on) {
   B.old.visible = !on; B.barn.visible = on; barnLit(lit);
   B.g.parent && B.bucketW && (B.coins.parent.visible = !on);
-  W.blockers = W.blockers.filter(b => b !== B.blk); const c = B.g.localToWorld(V(0, 0, 0));
-  B.blk = on ? { x: c.x, z: c.z, hw: 3.2, hd: 4.2, c: 1, s: 0, h: 6 } : { x: c.x, z: c.z, hw: 1.5, hd: 3.2, c: 1, s: 0, h: 1 }; W.blockers.push(B.blk);
+  W.removeBlocker(B.blk); const c = B.g.localToWorld(V(0, 0, 0));
+  B.blk = W.addBlocker(on ? { x: c.x, z: c.z, hw: 3.2, hd: 4.2, c: 1, s: 0, h: 6 } : { x: c.x, z: c.z, hw: 1.5, hd: 3.2, c: 1, s: 0, h: 1 });
   // the ponies: huddled in the rain before; grazing after (Thistle lives with you now)
   const huddle = [[166, 64], [167.5, 65.5], [165, 66], [168.5, 63.5], [166.5, 67.5]], graze = [[170, 54], [178, 66], [168, 66], [172, 69], [163, 60]];
   B.ponies.forEach((p, i) => { const thistle = p.name === 'Thistle';
@@ -137,6 +137,18 @@ function buildHarbor() {
   plaque(t, 'Shh! For Salt', 0.5, 0.18, { color: '#3a2410', bg: '#f4e4c0', round: 14, font: '"Dancing Script", "EB Garamond", cursive', w: 384, h: 128 }, 0, 0.3, 0.27);
   W.circles.push({ x: 2.6, z: 97.5, r: 0.4 });
   if (fundQuest('s_kingfisher')) fillTo(H.coins, fundOf('s_kingfisher').have / fundOf('s_kingfisher').goal, 0.2);
+  // Salt's mooring post at the side of the pier: empty since the storm, with a snapped rope; the old Kingfisher's bow pokes out of the water
+  const post = new THREE.Group(); post.position.set(2.7, ground(2.7, 110.2), 110.2); W.root.add(post);
+  mesh(new THREE.CylinderGeometry(0.13, 0.15, 1.1, 10), M('#4a3626'), post, 0, 0.5, 0); mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.08, 10), M('#3a2a1e'), post, 0, 1.07, 0);
+  mesh(new THREE.TorusGeometry(0.15, 0.03, 6, 14), M('#c8b088', { roughness: 1 }), post, 0, 0.82, 0, 0, Math.PI / 2);
+  H.rope = mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.3, 5), M('#c8b088', { roughness: 1 }), post, 0.45, 0.35, 0.05, 0, 0, 0.75);   // the snapped end, trailing in the water
+  H.tie = mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.6, 5), M('#c8b088', { roughness: 1 }), post, 0.85, 0.45, 0.1, 0, 0, Math.PI / 2 + 0.15);   // tied to the new boat
+  W.circles.push({ x: 2.7, z: 110.2, r: 0.2 });
+  const wreck = new THREE.Group(); wreck.position.set(6.8, -0.75, 113.4); wreck.rotation.set(-0.75, -0.4, 0.25); W.root.add(wreck); H.wreck = wreck;
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#4e6478', { roughness: 1 })); hull.scale.set(0.8, 0.55, 2.1); hull.position.set(0, -0.25, 0); wreck.add(hull);
+  mesh(new THREE.BoxGeometry(0.12, 0.5, 0.12), M('#4a3626'), wreck, 0, -0.05, 2.05);   // the stem post at the bow
+  mesh(new THREE.TorusGeometry(0.8, 0.04, 6, 24), M('#6a4a32'), wreck, 0, -0.25, 0, 0, Math.PI / 2, 0).scale.set(1, 2.6, 1);   // the gunwale, round the rim
+  mesh(new THREE.BoxGeometry(1.5, 0.06, 0.12), M('#4a3626'), wreck, 0, 0.0, -0.6); mesh(new THREE.BoxGeometry(1.4, 0.06, 0.12), M('#4a3626'), wreck, 0, 0.0, 0.4);
   // the new boat: blue, with a stove and her name on both sides
   const b = makeBoat(); b.scale.setScalar(1.45); b.traverse(o => { if (o.isMesh && o.material && o.material.color && o.material.color.getHexString() === '7a4a2a') { o.material = o.material.clone(); o.material.color.set('#2a5a9a'); } });
   b.position.set(5.5, -0.55, 110.5); b.rotation.y = 0.25; W.root.add(b); H.boat = b;
@@ -148,16 +160,17 @@ function buildHarbor() {
   const sq = G.quests.s_kingfisher; setBoat(G.flags.saltBoat ? 2 : sq && !sq.done && sq.step >= 1 ? 1 : 0);
 }
 // 0: nothing yet, 1: built in secret, under a cloth, 2: launched
-function setBoat(k) { if (!H) return; H.boat.visible = k > 0; H.cloth.visible = k === 1; H.cloth.scale.set(0.95, 0.6, 2.0); H.cloth.position.set(0, 0.3, 0); H.smoke.visible = k === 2; H.tin.visible = k < 2 && !G.flags.saltBoat; }
+function setBoat(k) { if (!H) return; H.boat.visible = k > 0; H.cloth.visible = k === 1; H.cloth.scale.set(0.95, 0.6, 2.0); H.cloth.position.set(0, 0.3, 0); H.smoke.visible = k === 2; H.tin.visible = k < 2 && !G.flags.saltBoat && !!fundQuest('s_kingfisher'); H.wreck.visible = k === 0; H.rope.visible = k < 2; H.tie.visible = k === 2; }
 
 // ------------------------------------------------------------------ Wim's door: a chair, a footstool, and (after) bunting
 let Wm = null;
 function buildWim() {
   const x = 16.5, z = 44.8, g = new THREE.Group(); g.position.set(x, ground(x, z), z); W.root.add(g); Wm = { g };
   const wood = M('#8a5a32');
-  box(g, 0.62, 0.08, 0.6, wood, 0, 0.45, -0.05); box(g, 0.62, 0.7, 0.08, wood, 0, 0.8, -0.32, 0, -0.12);
-  for (const [a, b2] of [[-0.27, 0.2], [0.27, 0.2], [-0.27, -0.28], [0.27, -0.28]]) box(g, 0.06, 0.45, 0.06, wood, a, 0.22, b2);
-  box(g, 0.5, 0.06, 0.5, M('#c84a5a', { roughness: 1 }), 0, 0.5, -0.05);   // cushion
+  // a child's chair: Wim's hips sit at about 0.36 m, so the seat is low and short
+  box(g, 0.5, 0.05, 0.4, wood, 0, 0.225, -0.13); box(g, 0.5, 0.62, 0.06, wood, 0, 0.55, -0.35, 0, -0.1);
+  for (const [a, b2] of [[-0.22, 0.04], [0.22, 0.04], [-0.22, -0.3], [0.22, -0.3]]) box(g, 0.05, 0.22, 0.05, wood, a, 0.11, b2);
+  box(g, 0.44, 0.03, 0.36, M('#c84a5a', { roughness: 1 }), 0, 0.262, -0.13);   // cushion
   box(g, 0.4, 0.3, 0.4, wood, 0.05, 0.15, 0.62); box(g, 0.36, 0.06, 0.36, M('#e8e0d0', { roughness: 1 }), 0.05, 0.32, 0.62);   // footstool
   W.circles.push({ x, z: z + 0.2, r: 0.6 });
   // party things (after): bunting over the door, a little table with the cake
@@ -178,12 +191,34 @@ function buildWim() {
   Wm.kites = [];
 }
 
+// ------------------------------------------------------------------ Otis's canoe on the canal, by Gargoyle Bridge
+// The Inkwyrm licked her name off: she drifts about with a blank board until the Inkwyrm is calmed (main quest 4).
+let canoe = null;
+function buildCanoe() {
+  const g = new THREE.Group(); W.root.add(g); const named = !!(G.quests.m4 && G.quests.m4.done);
+  const hull = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M('#2a7a6a', { roughness: 0.8, side: THREE.DoubleSide })); hull.scale.set(0.5, 0.32, 1.7); g.add(hull);
+  mesh(new THREE.BoxGeometry(0.8, 0.04, 0.16), M('#8a5a32'), g, 0, -0.08, 0.3); mesh(new THREE.BoxGeometry(0.06, 0.05, 1.5), M('#c8a050'), g, 0.05, -0.02, 0, 0.6, 0, 0.3);
+  for (const sd of [-1, 1]) plaque(g, named ? 'Dabchick' : '', 0.6, 0.14, { color: '#f4ecd8', bg: 'rgba(20,40,40,0.6)', round: 10, font: '"EB Garamond", Georgia, serif', w: 384, h: 90, size: 60 }, sd * 0.47, -0.08, 0.7, sd * Math.PI / 2 - sd * 0.06);
+  canoe = { g, ph: 0 };
+}
 // ------------------------------------------------------------------ every frame
 let snow = null;
+// Wim's plaster cast, on his right leg, as soon as his model has loaded
+function wimCast() { const r = npcRoot('wim'); if (!r) return; let leg = null, foot = null; r.traverse(o => { if (o.isBone && /R_LowerLeg$/.test(o.name)) leg = leg || o; if (o.isBone && /R_Foot$/.test(o.name)) foot = foot || o; }); if (!leg || !foot) return;
+  r.updateMatrixWorld(true); const fl = leg.worldToLocal(foot.getWorldPosition(V(0, 0, 0))), len = fl.length(), dir = fl.clone().normalize();
+  const c = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, len * 1.05, 12), M('#f6f2ea', { roughness: 0.95 })); c.position.copy(dir).multiplyScalar(len * 0.5); c.quaternion.setFromUnitVectors(V(0, 1, 0), dir);
+  const toes = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), M('#f6f2ea', { roughness: 0.95 })); toes.position.copy(dir).multiplyScalar(len * 1.02); leg.add(c); leg.add(toes);
+  // the scribbled names of his friends
+  const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.0665, 0.0765, len * 0.5, 12, 1, true), new THREE.MeshStandardMaterial({ map: castTex(), transparent: true })); sc.position.copy(c.position); sc.quaternion.copy(c.quaternion); leg.add(sc);
+  Wm.cast = c; }
+function castTex() { const cv = canvas(256, 128), x = cv.getContext('2d'); x.font = '700 30px "Comic Sans MS", "Chalkboard SE", cursive'; [['PIP', '#c83a3a', 10, 40], ['GET WELL', '#2a6ad8', 70, 95], ['❤', '#e84a8a', 180, 45]].forEach(([w, c, a, b]) => { x.fillStyle = c; x.fillText(w, a, b); });
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
 function tick(dt, t) {
+  if (Wm && !Wm.cast && (t % 1) < dt * 1.5) wimCast();
   if (B) for (const p of B.ponies) { if (!p.g.visible) continue;
     if (p.to) { const dx = p.to[0] - p.x, dz = p.to[1] - p.z, d = Math.hypot(dx, dz); if (d < 0.08) { p.to = null; p.done && p.done(); p.done = null; } else { const s = Math.min(d, p.sp * dt); p.x += dx / d * s; p.z += dz / d * s; let a = Math.atan2(dx, dz) - p.ry; a = Math.atan2(Math.sin(a), Math.cos(a)); p.ry += a * Math.min(1, dt * 6); } place(p); }
     if (Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 60 && p.g.tick) p.g.tick(dt, t + p.ph, p.to ? p.sp : 0); }
+  if (canoe) { const k = t * 0.06; canoe.g.position.set(14 + Math.sin(k) * 6, -0.72 + Math.sin(t * 1.2) * 0.03, 61 + Math.sin(k * 1.7) * 2.2); canoe.g.rotation.set(Math.sin(t * 0.9) * 0.04, Math.cos(k) * 0.6 + Math.sin(k * 1.7) * 0.3, Math.sin(t * 1.1) * 0.05); }
   if (H && H.boat.visible) { H.boat.position.y = -0.55 + Math.sin(t * 1.3) * 0.04; H.boat.rotation.z = Math.sin(t * 0.9) * 0.03; H.boat.tick && H.boat.tick(dt, t, 0); }
   if (Wm) { Wm.flames.forEach((f, i) => { if (f.visible) f.scale.setScalar(0.13 + Math.sin(t * 14 + i) * 0.02); }); Wm.kites.forEach(k => k.tick(t)); }
   if (snow) snow.tick(dt);

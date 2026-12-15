@@ -19,3 +19,7 @@ export async function mute() {
   const A = await import('../js/audio.js'); try { const c = A.ac(); c.suspend(); c.resume = () => Promise.resolve(); } catch (e) {}
 }
 mute();
+// walk in through a shop door and wait until the room is really there
+export async function room(id) { const I = await import('../js/interior.js'); await out(); const d = __W.doors.find(d => d.id === id);
+  for (let k = 0; k < 4 && !(I.IN.room && I.IN.room.id === id); k++) { __P.place(d.x + Math.sin(d.ry) * 1.2, d.z + Math.cos(d.ry) * 1.2, d.ry + Math.PI); await sleep(1500); key({ code: 'KeyE' }); await sleep(150); dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE' })); for (let i = 0; i < 16 && !(I.IN.room && I.IN.room.id === id); i++) await sleep(250); }
+  await sleep(2800); document.querySelectorAll('.toast').forEach(t => t.remove()); return I.IN.room && I.IN.room.id; }

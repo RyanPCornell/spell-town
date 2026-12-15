@@ -22,7 +22,7 @@ import { openMap as openMap2 } from './map.js';
 import { initGiving, treeSpot, thankYou, theoJar } from './giving.js';
 import { initCauses } from './causes.js';
 import { initRooms, enterRoom, leaveRoom, roomSpots, hasRoom, IN as ROOM } from './interior.js';
-import { moveNPC } from './npcs.js';
+import { moveNPC, ensureNPC } from './npcs.js';
 
 let E, W, P, GAMES;
 export async function start(e, w, p) {
@@ -33,7 +33,7 @@ export async function start(e, w, p) {
   Q.initQuests(E, W, P, GAMES);
   initGiving(E, W, P, CHAT);
   initCauses(E, W, P, CHAT);
-  initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut() });
+  initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut(), home: what => what === 'rest' ? rest() : home() });
   $('#bMap').onclick = openMap; $('#bBag').onclick = openBag; $('#bQuests').onclick = Q.openLog; $('#bWords').onclick = openWords; $('#bMenu').onclick = openSettings;
   $('#prompt').onclick = () => act(); $('#bAct').addEventListener('pointerdown', e => { e.stopPropagation(); act(); });
   addEventListener('keydown', e => {
@@ -60,11 +60,31 @@ export async function afterStart() {
   Q.refresh();
 }
 
+// ---------------------------------------------------------------- music for the place you are in
+// Shops have their own tunes, and so do the harbor, the woods and your room. Cutscenes, duels and races cue their own music,
+// so this only ever swaps between the everyday tracks.
+const SHOP_MUSIC = { bakery: 'bakery', tea: 'bakery', sweets: 'bakery', florist: 'bakery', hearth: 'bakery', tailor: 'bakery',
+  toys: 'toyshop', fireworks: 'toyshop', pets: 'toyshop', brooms: 'toyshop', nook: 'bakery',
+  library: 'library', books: 'library', gazette: 'library', post: 'library', guild: 'library',
+  potions: 'potions', wands: 'potions', wonder: 'potions', hatter: 'potions', gilt: 'potions',
+  tackle: 'harbor', inn: 'inn' };
+const AREA_MUSIC = { 'Lake Lumen': 'harbor', 'The Harbor': 'harbor', 'Harbor Steps': 'harbor', 'The Boathouse': 'harbor', 'Lumen Light': 'harbor',
+  'Moonwood': 'forest', 'Moonwood Edge': 'forest', 'Fenna’s Grove': 'forest' };
+const EVERYDAY = new Set(['journey', 'bakery', 'toyshop', 'library', 'potions', 'harbor', 'inn', 'forest', 'theme']);
+function placeMusic(place) {
+  if (P.locked || D.on || GAMES_BUSY()) return;
+  const now = music.current; if (now && !EVERYDAY.has(now)) return;
+  if (now === 'theme' && !ROOM.room) return;             // the opening theme plays on until you first step into somewhere
+  const want = ROOM.room ? (SHOP_MUSIC[ROOM.room.id] || 'journey') : (AREA_MUSIC[place] || 'journey');
+  if (want !== now) music.cue(want, ROOM.room ? 1.5 : 3.5);
+}
+const GAMES_BUSY = () => document.body.classList.contains('cine');
+
 // ---------------------------------------------------------------- what's in front of you
 let cand = null, scan = 0, pt = 0;
 export function update(dt, t) {
   updateNPCs(dt, t); Q.update(dt, t);
-  pt -= dt; if (pt < 0) { pt = 0.5; setPlace(W.districtAt(P.pos.x, P.pos.z, P.pos.y)); P.save(); }
+  pt -= dt; if (pt < 0) { pt = 0.5; const pl = W.districtAt(P.pos.x, P.pos.z, P.pos.y); setPlace(pl); P.save(); placeMusic(pl); }
   scan -= dt; if (scan > 0) return; scan = 0.12;
   if (SPELL.active || T.T.on || D.on || P.locked || panelOpen()) { $('#prompt').classList.remove('on'); cand = null; return; }
   const list = [];
@@ -97,7 +117,9 @@ async function door(d) {
 async function goIn(d) {
   if (P.mount) { P.dismount(); drawHotbar(); } P.flying = false; document.body.classList.remove('flying');
   await fade(true); const keeper = (Object.values(NPCS).find(n => n.shop === d.id) || NPCS[(JOBS[d.id] || {}).boss] || {}).id;
-  await enterRoom(d.id, d, keeper); setPlace(d.name); await wait(250); await fade(false);
+  await enterRoom(d.id, d, keeper); setPlace(d.name);
+  if (keeper) await Promise.race([ensureNPC(keeper).catch(() => {}), wait(3000)]);   // the keeper is behind the counter before the lights come up
+  await wait(250); await fade(false);
   if (!G.flags.roomTip) { G.flags.roomTip = 1; toast('You are inside! Walk to the counter to shop, to the work table to work a shift, or back to the door to leave.', 6500); }
 }
 async function goOut() { await fade(true); leaveRoom(); await wait(200); await fade(false); }
@@ -120,6 +142,7 @@ const CHAT = {
   hester: ['Do not touch the bubbling one. Or the fizzing one. Or that one. It is fine. It is not fine.', 'The Moonjump Draught is my masterpiece. Drink it outdoors. Not indoors. We learned that the hard way.'],
   folio: ['Shh. Not because of the books. Because of the cat.', 'A spellbook is just a book that has strong opinions.'],
   tock: ['Tick, tock! Everything in here moves. Even the things that should not.', 'The Wizard’s Kriegspiel set is for playing the Gargoyle. He is very proud. Beat him anyway.'],
+  plum: ['A room is not a home until it has one thing in it that makes you smile. Start there.', 'Your room at the Inkpot Inn? Oh, a toadstool lamp, I think. And cushions. Everybody needs cushions.'],
   whisker: ['Every creature here chose its own name. The toad chose “Duchess”.', 'A pet follows you everywhere. Even into the canal, if it is the otter.'],
   zephyr: ['The trick to a broom is not to steer it. You ask it nicely.', 'Fly the Broom Race Rings in Barnaby Meadows. Twelve rings, one clock, no mercy.'],
   mirabel: ['Welcome to the Wonder Emporium! Everything here does something {miraculous}, or at least something loud.', 'The Puzzle Box? Ah. Nobody knows what is inside. I do. I am not telling.'],
@@ -176,9 +199,10 @@ async function house(d) {
 }
 
 // ---------------------------------------------------------------- your room, the hall, the coach, the boathouse
+function rest() { P.effect('cozy', 120, 'Well rested'); SFX.heal(); toast('You curl up by the fire for a while. Your game is saved.'); save(true); }
 function home() {
   const done = Object.keys(G.quests).filter(id => G.quests[id].done).length, fish = Object.keys(G.fishbook || {}).length;
-  const body = openPanel(`<h2>🛏 Your Room at the Inkpot Inn</h2><div class="sub">A warm bed, a crackling fire, and a mirror that talks back (politely).</div>
+  const body = openPanel(`<h2>🪞 The Mirror</h2><div class="sub">It talks back, but only politely. Want more in your room? Try <b>The Cozy Nook</b> on Market Row, or look for <b>For Your Room</b> in Tock’s Toyworks, Quire & Quill, Whisker & Wing and the Wonder Emporium.</div>
     <div class="row2" style="margin:10px 0 16px"><button class="btn" id="hmRest">Rest by the fire</button><button class="btn ghost" id="hmLook">Change everything in the mirror</button></div>
     <h3>The Mirror</h3><div class="set"><span>Hair</span><div class="swatches" id="hmHair">${HAIR.map(c => `<button style="background:${c}" data-c="${c}" class="${G.look.hair === c ? 'on' : ''}"></button>`).join('')}</div></div>
     <div class="set"><span>Eyes</span><div class="swatches" id="hmEyes">${EYES.map(c => `<button style="background:${c}" data-c="${c}" class="${G.look.eyes === c ? 'on' : ''}"></button>`).join('')}</div></div>
