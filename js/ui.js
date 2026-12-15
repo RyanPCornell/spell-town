@@ -48,6 +48,18 @@ export function ask(title, text, buttons) {
     b.querySelectorAll('button[data-i]').forEach(x => x.onclick = () => { const i = +x.dataset.i; onClose = null; closePanel(); res(i); }); });
 }
 
+// ---------------------------------------------------------------- arrow buttons (touch): ▲▼ walk, ◀▶ turn
+export const pad = { f: 0, t: 0 };
+export function setPadMode(on) { document.body.classList.toggle('arrows', !!on); }
+{
+  const held = new Map(), sum = () => { pad.f = 0; pad.t = 0; for (const d of held.values()) { if (d === 'f') pad.f += 1; if (d === 'b') pad.f -= 1; if (d === 'l') pad.t -= 1; if (d === 'r') pad.t += 1; } };
+  document.querySelectorAll('#dpad button').forEach(b => {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} held.set(e.pointerId, b.dataset.d); b.classList.add('on'); sum(); });
+    const up = e => { if (!held.has(e.pointerId)) return; held.delete(e.pointerId); if (![...held.values()].includes(b.dataset.d)) b.classList.remove('on'); sum(); };
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault());
+  });
+  addEventListener('blur', () => { held.clear(); sum(); document.querySelectorAll('#dpad .on').forEach(b => b.classList.remove('on')); });
+}
 // ---------------------------------------------------------------- joystick (touch)
 export const stick = { x: 0, y: 0, on: false };
 {

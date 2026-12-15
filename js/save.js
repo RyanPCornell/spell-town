@@ -8,7 +8,7 @@ const fresh = () => ({
   inv: {}, equip: { head: null, face: null, back: null, top: null, bottom: null, neck: null, aura: null, pet: null, mount: null, wand: 'w_twig' },
   quests: {}, track: null, flags: {}, letters: [], talked: {},
   stats: { right: 0, missed: 0, unique: 0, earned: 0, spent: 0, shifts: {}, duelsWon: 0, fish: 0, bestRace: 0 },
-  pos: null, settings: { level: 0, peek: 1, music: 1, sfx: 1, voice: 1, quality: 1 },
+  pos: null, settings: { level: 0, peek: 1, music: 1, sfx: 1, voice: 1, quality: 1, pad: 1 },
 });
 export let G = fresh();
 export function load() {

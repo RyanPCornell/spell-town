@@ -280,7 +280,7 @@ export function equine(o = {}) {
   }
   // wings for the hippogriff
   let wings = null;
-  if (o.wings) wings = [-1, 1].map(sd => { const w = featherWing(body, sd, { span: 2.3, chord: 0.95, colors: o.wingCols || ['#c89a5a', '#8a5a2a', '#5a3a1a', '#2a1a10'], boneMat: mat }); w.root.position.set(sd * 0.36, 1.66, 0.4); return w; });
+  if (o.wings) wings = [-1, 1].map(sd => { const w = featherWing(body, sd, { span: 2.3, chord: 0.95, colors: o.wingCols || ['#c89a5a', '#8a5a2a', '#5a3a1a', '#2a1a10'], boneMat: mat, sweep: 1.62, foldY: 0.55 }); w.root.position.set(sd * 0.36, 1.66, 0.4); return w; });
   // starlight trail for the unicorn
   let trail = null; if (o.glow) { trail = sparkle(120, o.mane2 || mane, 0.3); trail.userData.life = new Float32Array(120); }
   root.scale.setScalar(s); g.seat = 1.76 * s;
@@ -297,7 +297,7 @@ export function equine(o = {}) {
     neck.rotation.y = mv || fly ? 0 : Math.sin(t * 0.31) * 0.25;
     manes.forEach(m => { m.uT.value = t * (1 + S.gait * 2); m.uBlow.value = (S.gait + (fly ? 1 : 0)) * 0.08; });
     if (tsw) { tsw.uT.value = t * (1 + S.gait * 1.5); tsw.uBlow.value = (S.gait + (fly ? 1.2 : 0)) * 0.35; } tail.rotation.y = Math.sin(t * 0.9) * 0.12;
-    if (wings) { S.fold += ((fly ? 1 : 0) - S.fold) * Math.min(1, dt * 3); wings.forEach((w, i) => { const sd = i ? 1 : -1; w.pose(0.05 + S.fold * 0.95, fly ? Math.sin(t * 4.5) * 0.65 + 0.1 : -0.15, 0); void sd; }); }
+    if (wings) { S.fold += ((fly ? 1 : 0) - S.fold) * Math.min(1, dt * 3); wings.forEach((w, i) => { const sd = i ? 1 : -1; w.pose(0.03 + S.fold * 0.97, fly ? Math.sin(t * 4.5) * 0.65 + 0.1 : -0.24 * (1 - S.fold), 0); void sd; }); }
     if (trail) { if (!added && g.parent) { g.parent.add(trail); added = true; } const P = trail.geometry.attributes.position, life = trail.userData.life;
       if (speed > 1) for (let j = 0; j < 2; j++) { g.getWorldPosition(v); P.setXYZ(k, v.x + R(-0.5, 0.5), v.y + R(0.4, 1.8), v.z + R(-0.5, 0.5)); life[k] = 1.6; k = (k + 1) % 120; }
       for (let i = 0; i < 120; i++) { if (life[i] > 0) { life[i] -= dt; P.setY(i, P.getY(i) - dt * 0.4); } else P.setY(i, -999); } P.needsUpdate = true; }

@@ -287,9 +287,10 @@ export function featherWing(parent, side, spec) {
   arm.rotation.order = 'YXZ';
   const pose = (spread, flap = 0, twist = 0) => {
     const f = 1 - spread;
-    root.rotation.z = side * flap; root.rotation.x = twist; root.scale.set(1, 1 - 0.3 * f, 1 - 0.45 * f);
-    arm.rotation.x = -1.35 * f; arm.rotation.y = side * 1.4 * f; arm.rotation.z = 0;
-    fore.rotation.y = -side * 0.12 * f; hand.rotation.y = side * 0.1 * f;
+    root.rotation.z = side * flap; root.rotation.x = twist; root.scale.set(1, 1 - (spec.foldY ?? 0.5) * f, 1 - 0.3 * f);
+    arm.rotation.x = -1.35 * f; arm.rotation.y = side * (spec.sweep ?? 1.45) * f; arm.rotation.z = 0;
+    // folded: the forearm droops along the body and the hand tucks back, so the primaries lie together over the rump
+    fore.rotation.y = side * 0.22 * f; hand.rotation.y = -side * 0.3 * f; hand.scale.setScalar(1 - 0.3 * f);
   };
   pose(1); return { root, arm, fore, hand, pose };
 }

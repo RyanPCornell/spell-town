@@ -42,7 +42,7 @@ export function say(who, text, o = {}) {
     const html = rich(text.replace(/\$NAME/g, G.name || 'friend')), total = visibleLen(html); let k = 0, done = false;
     const r = n && npcRoot(who); const A = r && r.userData.A;
     if (A) { A.talk = 1; A.speak = Math.min(6, total * 0.045); if (o.mood) A.mood = o.mood; if (o.gesture) { A.gesture = o.gesture; setTimeout(() => { A.gesture = null; }, 2200); } }
-    if (n && cur !== n && !you && n.x !== undefined) frame(n);
+    if (n && cur !== n && !you && n.x !== undefined && !T.fixed) frame(n);
     const step = () => { if (done) return; k += 2; lineEl.innerHTML = sliceHTML(html, k); if (k >= total) finish(); else setTimeout(step, 18); };
     const finish = () => { done = true; lineEl.innerHTML = html; if (A) { A.speak = 0; A.talk = 0; } };
     SFX.talk(); step();

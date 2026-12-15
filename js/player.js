@@ -5,7 +5,7 @@ import { ITEMS } from './items.js';
 import { MOUNTS, PETS } from './mounts.js';
 import { animateWorn, makeAura } from './look.js';
 import { SFX } from './audio.js';
-import { $, stick, touch, toast } from './ui.js';
+import { $, stick, pad, touch, toast } from './ui.js';
 import { glowTex } from './build.js';
 
 export const keys = {};
@@ -76,7 +76,8 @@ export function makePlayer(E, W, avatar) {
 
     // input
     let ix = 0, iz = 0;
-    if (!P.locked) { if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (stick.on) { ix += stick.x; iz -= stick.y; } }
+    if (!P.locked && !document.body.classList.contains('spelling')) { if (keys.KeyW || keys.ArrowUp) iz += 1; if (keys.KeyS || keys.ArrowDown) iz -= 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1; if (stick.on) { ix += stick.x; iz -= stick.y; }
+      if (pad.f) iz += pad.f; if (pad.t) { P.cam.yaw -= pad.t * dt * 2.1; P.cam.manual = Math.max(P.cam.manual || 0, 0.35); } }
     const mag = Math.min(1, Math.hypot(ix, iz));
     fwd.set(Math.sin(P.cam.yaw + Math.PI), 0, Math.cos(P.cam.yaw + Math.PI)); right.set(-fwd.z, 0, fwd.x);
     move.copy(fwd).multiplyScalar(iz).addScaledVector(right, ix); if (move.lengthSq() > 1e-4) move.normalize();
@@ -154,11 +155,12 @@ export function makePlayer(E, W, avatar) {
     let k = 1; for (let s = 1; s <= 8; s++) { const f = s / 8, x = camT.x + (cx - camT.x) * f, y = camT.y + (cy - camT.y) * f, z = camT.z + (cz - camT.z) * f; if (insideSolid(W, x, y, z)) { k = Math.max(0.15, (s - 1) / 8); break; } }
     cx = camT.x + (cx - camT.x) * k; cy = camT.y + (cy - camT.y) * k; cz = camT.z + (cz - camT.z) * k;
     cy = Math.max(cy, W.groundAt(cx, cz, cy) + 0.5);
+    if (W.camBox) { const c = W.camBox(camT.x, camT.y, camT.z, cx, cy, cz); if (c) [cx, cy, cz] = c; }
     camP.set(cx, cy, cz); camera.position.lerp(camP, Math.min(1, dt * 10)); camera.lookAt(camT);
   };
   P.snapCamera = () => { P.cam.yaw = P.yaw + Math.PI; P.lookAt = null; };
   P.place = (x, z, yaw) => { P.pos.set(x, W.groundAt(x, z, 300), z); if (yaw !== undefined) P.yaw = yaw; P.cam.yaw = P.yaw + Math.PI; P.vy = 0; if (pet) petPos.set(x + 1, P.pos.y, z + 1); camera.position.set(x, P.pos.y + 4, z + 6); };
-  P.save = () => { G.pos = { x: +P.pos.x.toFixed(1), z: +P.pos.z.toFixed(1), yaw: +P.yaw.toFixed(2) }; save(); };
+  P.save = () => { if (W.inside) return; G.pos = { x: +P.pos.x.toFixed(1), z: +P.pos.z.toFixed(1), yaw: +P.yaw.toFixed(2) }; save(); };
   if (G.equip.pet) P.setPet(G.equip.pet);
   if (G.equip.mount) P.setMount(G.equip.mount, true);
   return P;

@@ -179,6 +179,7 @@ export async function buildWorld(E, progress = () => {}) {
     const base = K.at(null, x, 0, z, ry), info = K.house(B, base, Object.assign({}, o, extra));
     const c = Math.cos(ry), s = Math.sin(ry);
     W.blockers.push({ x, z, hw: o.w / 2 + 0.2, hd: o.d / 2 + 0.3, c, s, h: info.height });
+    (W.foot = W.foot || []).push({ x, z, hw: o.w / 2, hd: o.d / 2, c, s, roof: o.roof, col: o.col, shop: !!extra.shop, id: o.id });
     occupied.push({ x, z, hw: o.w / 2, hd: o.d / 2, c, s, r: Math.hypot(o.w, o.d) / 2 });
     W.lanterns.push(...info.lanterns); W.smoke.push(...info.smoke); (W.boxes = W.boxes || []).push(...info.boxes);
     return info;
@@ -186,6 +187,9 @@ export async function buildWorld(E, progress = () => {}) {
   let seed = 11;
   for (const L of LOTS) {
     const S2 = STREETS[L.st], f = frontage(S2, L.side, L.at, L.d);
+    if (L.kind === 'cottage') { const c = Math.cos(f.ry), s = Math.sin(f.ry);   // built later by giving.js; keep its ground clear
+      occupied.push({ x: f.x, z: f.z, hw: L.w / 2 + 1.5, hd: L.d / 2, c, s, r: Math.hypot(L.w, L.d) / 2 + 1.5 }); W.blockers.push({ x: f.x, z: f.z, hw: L.w / 2 + 0.2, hd: L.d / 2 + 0.2, c, s, h: 7 });
+      W.cottage = { x: f.x, z: f.z, ry: f.ry, w: L.w, d: L.d }; W.place(L.id, { name: L.name, x: f.x + Math.sin(f.ry) * (L.d / 2 + 1), z: f.z + Math.cos(f.ry) * (L.d / 2 + 1), icon: L.icon, kind: 'place' }); continue; }
     const info = placeBuilding(L, f.x, f.z, f.ry, { seed: seed++, shop: L.kind !== 'home' && L.kind !== 'place' ? { awn: L.roof } : null, turret: L.big || undefined });
     W.doors.push({ id: L.id, kind: L.kind, name: L.name, icon: L.icon, x: info.door.x, z: info.door.z, ry: f.ry });
     if (info.sign) signsToMake.push({ L, pos: info.sign, ry: f.ry });
@@ -596,6 +600,7 @@ function nature(root, W, tick, occupied) {
   // scattered trees over the hills and meadows
   for (let k = 0; k < 700; k++) { const a = R() * 6.28, d = 140 + R() * 220, x = Math.cos(a) * d, z = Math.sin(a) * d; if (x < -140 && Math.abs(z) < 150) continue; if (Math.hypot(x - 168, z - 50) < 40 || Math.hypot(x - 150, z - 100) < 34) continue; if (terrainH(x, z) > 30) continue; if (free(x, z)) trees.push([x, z, 0.8 + R() * 0.8, R() < 0.1 ? 3 : (R() < 0.5 ? 0 : 1)]); }
   // islands
+  W.trees = trees.slice();   // for the map
   for (const I of ISLANDS) for (let k = 0; k < 6; k++) { const a = R() * 6.28, d = I.r * (0.55 + R() * 0.35); trees.push([I.x + Math.cos(a) * d, I.z + Math.sin(a) * d, 0.7, 3, I.y]); }
 
   const trunk = new THREE.CylinderGeometry(0.22, 0.4, 4, 7); trunk.translate(0, 2, 0);

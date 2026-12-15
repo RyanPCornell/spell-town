@@ -20,6 +20,7 @@ export async function useToy(it) {
   const u = it.use;
   if (u === 'kite') return toggleFloater('kite', makeKite);
   if (u === 'zeppelin') return toggleFloater('zeppelin', makeZeppelin);
+  if (u === 'slate') { (await import('./giving.js')).showSlate(); return; }
   if (u === 'bubbles') { bubbles(P.pos, 22); SFX.pop(); return; }
   if (u === 'kazoo') { SFX.kazoo(); lookAtMe(); toast(it.id === 't_sousaphone' ? 'BWAAAMP. Every window on the street rattles.' : 'Bzzz-bzz-bzzzz! Heads turn all down the street.'); return; }
   if (u === 'tune') { SFX.tune(); lookAtMe(); burst(new THREE.Vector3(P.pos.x, P.pos.y + 2, P.pos.z), ['#ffd977', '#8fdcff', '#ff9ac0'], 30, 2, 1.6, 0.4, -1.5); return; }

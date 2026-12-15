@@ -68,9 +68,9 @@ function oneWord(entry, o) {
         if (fixing) { if (isRight(entry, typed)) { typedEl.className = 'sp-typed good'; SFX.right(1); handler = null; setTimeout(() => resolve(false), 650); } else { typedEl.className = 'sp-typed bad'; SFX.wrong(); setTimeout(() => { typed = ''; show(); typedEl.className = 'sp-typed'; }, 500); } return; }
         clearInterval(timer);
         if (isRight(entry, typed)) { typedEl.className = 'sp-typed good'; SFX.right((o._streak = (o._streak || 0) + 1)); answered(entry, true); handler = null; peekEl.classList.remove('hidden'); wordEl.textContent = w; hintEl.textContent = '✓ Spelled!';
-          if (o.art) o.art(true); setTimeout(() => resolve(true), 700); }
+          if (o.art) o.art(true, entry); setTimeout(() => resolve(true), 700); }
         else { o._streak = 0; typedEl.className = 'sp-typed bad'; SFX.wrong(); answered(entry, false); say(w, 0.7); peekEl.classList.remove('hidden'); wordEl.textContent = w; hintEl.textContent = 'Not quite!';
-          revEl.innerHTML = `It’s spelled <b>${diff(w, typed)}</b>. Type it once, right, to keep going.`; fixing = true; if (o.art) o.art(false);
+          revEl.innerHTML = `It’s spelled <b>${diff(w, typed)}</b>. Type it once, right, to keep going.`; fixing = true; if (o.art) o.art(false, entry);
           setTimeout(() => { typed = ''; show(); typedEl.className = 'sp-typed'; }, 700); }
         return;
       }

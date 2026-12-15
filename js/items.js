@@ -284,6 +284,8 @@ add('hearth', [['f_cocoa', 'Mug of Cocoa', 5, 'food', '☕', 'With a marshmallow
 add('rewards', [
   ['h_lamplighter', 'Lamplighter’s Cap', 30, 'wear', '🧢', 'Every lamplighter in Spell Town wears one. Given by Bartholomew Wick.', { slot: 'head', model: 'beanie', color: '#7a3020', hidden: true }],
   ['a_alphabet', 'Alphabet Halo', 500, 'wear', '🔤', 'Three golden letters that circle you like moons. From Mistress Folio.', { slot: 'aura', model: 'orbit', color: '#ffd977', hidden: true }],
+  ['t_slate', 'Miss Hazel’s Slate', 0, 'toy', '🪧', 'Fifty years of first words were written on this slate. The last one is your name.', { use: 'slate', hidden: true }],
+  ['a_thanks', 'Lanterns of Thanks', 400, 'wear', '🏮', 'Three little paper lanterns that follow you. From the people of Starling Street.', { slot: 'aura', model: 'orbit', color: '#ffb860', hidden: true }],
   ['n_hero', 'Hero of Spell Town Medallion', 500, 'wear', '🏅', 'Given by the Mayor to the speller who saved Spell Town.', { slot: 'neck', model: 'medallion', color: '#ffd977', hidden: true }],
 ]);
 // tidy: remove braces for display names in the bag, but keep them for colouring

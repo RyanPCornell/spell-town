@@ -79,6 +79,8 @@ export const LOTS = [
   { id: 'brooms', st: 'tailor', side: 1, at: 76, w: 12, d: 10, fl: 3, kind: 'shop', name: 'Broom & Carpet Co.', icon: '🧹', col: '#c0d8f0', roof: '#2a3a6a' },
   { id: 'wonder', st: 'tailor', side: -1, at: 28, w: 12, d: 10, fl: 3, kind: 'shop', name: 'The Wonder Emporium', icon: '🎲', col: '#d8b8f0', roof: '#5a2a7a' },
   { id: 'fireworks', st: 'tailor', side: 1, at: 26, w: 10, d: 9, fl: 2, kind: 'shop', name: 'Starburst & Daughters', icon: '🎆', col: '#f0c0b0', roof: '#7a2a2a' },
+  // Starling Street: Nana Hazel's old schoolroom (built by giving.js, so it can change)
+  { id: 'school', st: 'starling', side: 1, at: 60, w: 9, d: 8, fl: 1, kind: 'cottage', name: 'Miss Hazel’s Schoolroom', icon: '🔔' },
   // the Harbor
   { id: 'tackle', st: 'harbor', side: 1, at: 34, w: 10, d: 8, fl: 2, kind: 'shop', name: 'Old Salt’s Tackle', icon: '🎣', col: '#b8c8c8', roof: '#2a4a4a' },
   { id: 'boathouse', st: 'harbor', side: 1, at: 110, w: 14, d: 10, fl: 2, kind: 'place', name: 'The Boathouse', icon: '⛵', col: '#c8b898', roof: '#3a3a3a' },

@@ -278,5 +278,49 @@ export const QUESTS = {
     steps: [ { t: 'collect', text: 'Rescue Juniper’s kite from *Lantern Isle* (the sky island north-west of the square)', icons: ['🪁'], color: '#ff8a7a', spots: [[-80, -146, 66]] },
       { t: 'talk', who: 'juniper', text: 'Give *Juniper* the good news', say: ['You got it! Is it okay? Is the tail okay? The tail is the most important part.', 'Keep it! Really! Use it from your bag and it’ll fly above you wherever you go.'] } ],
     reward: { coins: 10, items: ['t_kite'] } },
+
+  // ======================================================================== GIVING
+  s_hazel: { name: 'The Schoolhouse Lamp', kind: 'side', giver: 'theo', req: ['m1'], blurb: 'Theo is saving up to mend his Nana’s old schoolroom and light its lamp again.',
+    offer: [
+      'Oh! Hello. Sorry, I was counting. Thirty-five, thirty-six... thirty-seven Lumens.',
+      'This is my Nana’s schoolroom. Nana Hazel. She was the teacher here for fifty years. Almost everybody in Spell Town learned to spell right there, at those little desks. Even the Mayor! Even Mr. Wick, and he is really old.',
+      'But last winter was so {tempestuous}. The roof started leaking right over her desk, and the Schoolhouse Lamp went out. Now there is a {tarpaulin} on the roof and the windows are dark.',
+      'Nana says she is fine. She says nobody needs a little schoolroom anymore.',
+      ['you', 'But you don’t believe her.'],
+      'At night I hear her sitting by the dark window, reading her old class lists out loud. All the names. One by one. Like she is checking that nobody got lost.',
+      'Mending the roof and relighting the lamp costs four hundred Lumens. I am kind of {impecunious}. I have thirty-seven.',
+      'Will you help me fill the jar? You could put some Lumens in, or ask people who knew her. I bet lots of people remember her. I just do not know how to ask them.' ],
+    steps: [
+      { t: 'fund', start: 37, goal: 400, text: 'Fill *Theo’s jar* for Nana Hazel’s schoolroom. Give Lumens, work shifts for the jar, or ask people who knew her',
+        ask: {
+          mayor: { give: 30, word: 'mayor', say: [
+            'Hazel? Hazel Hazelby? Oh, my goodness. Sit down, I have to tell you something.',
+            'When I was nine, I told Miss Hazel I wanted to be Mayor one day. Everyone laughed. She did not. She wrote MAYOR on my slate in big round letters and said, then you had better be able to spell it.',
+            'I practised it every night for a month. And here I am. Put this in the jar, and tell Theo the Mayor says thank you.' ] },
+          marigold: { give: 30, word: 'flour', say: [
+            'Miss Hazel? Oh, love. Oh, my heart.',
+            'When I was seven I could not tell flour from flower. My first birthday cake for my mum said HAPPY BIRTHDAY in pressed daisies. I cried my eyes out.',
+            'Miss Hazel did not laugh. She stayed after school with me every day for a week, with a sack of flour and a jar of daisies, until I never mixed them up again.',
+            'Every loaf I have ever labelled, I labelled because of her. Here. Into the jar it goes, and do not you dare give it back.' ] },
+          tock: { give: 30, word: 'gear', say: [
+            'Hazel? Ha! She caught me taking her classroom clock apart when I was eight. Every last spring and cog, all over her desk.',
+            'Anyone else would have sent me home. She handed me a pencil and said, you may put it back together when you can spell the name of every single piece.',
+            'Took me three weeks. I have been building things with names ever since. Tick, tock, into the jar.' ] },
+          folio: { give: 30, word: 'book', say: [
+            'Miss Hazel. Oh. I was the most {timorous} little girl in Spell Town, you know. I hid at the back of her schoolroom and did not say a single word for a whole year.',
+            'She never once made me speak. She just left a book on my desk every Monday morning, with one word gently underlined.',
+            'That is how I fell in love with words. That is why there is a library. Please, take this for Theo’s jar.' ] },
+          wick: { give: 30, word: 'lamp', say: [
+            'Every lantern in this town has a word on its glass, and who do you suppose taught forty years of lamplighters to spell? Hazel did. Under her {tutelage}, not one of us ever lit a lamp with a spelling mistake.',
+            'And now her own lamp is dark. That will not do. That will not do at all.' ] },
+        } },
+      { t: 'talk', who: 'theo', text: 'Tell *Theo* the jar is full', say: [
+        'It’s full? It is FULL! Four hundred Lumens! I counted twice. Three times.',
+        'The roofer says he can mend the roof tomorrow, and Mr. Wick says he will relight the Schoolhouse Lamp himself.',
+        'And... I had an idea. A secret one. Everyone you talked to wants to help with it too. We have been planning it very {discreetly}.',
+        ['you', 'What kind of idea?'],
+        'You will see. Meet me here tomorrow night. And please, please do not tell Nana.' ] },
+      { t: 'run', fn: 'hazelNight', text: 'Lantern night on Starling Street' },
+    ], reward: { items: ['t_slate', 'a_thanks'] } },
 };
 export const ISLAND = isl;

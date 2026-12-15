@@ -5,7 +5,7 @@ import { G, save, wipe } from './save.js';
 import { ITEMS, SHOPS, plain } from './items.js';
 import { ALL, TOTAL, has, spelledCount, LEVEL_NAME, norm } from './words.js';
 import { STREETS, LAKE, CANAL, COACH, ISLANDS, SQUARE_R } from './places.js';
-import { $, rich, toast, banner, fade, wait, ask, openPanel, closePanel, panelOpen, addCoins, setPlace, refreshHUD, touch } from './ui.js';
+import { $, rich, toast, banner, fade, wait, ask, openPanel, closePanel, panelOpen, addCoins, setPlace, refreshHUD, touch, setPadMode } from './ui.js';
 import { SFX, music, say as speak } from './audio.js';
 import { HAIR, EYES, applyLook } from './look.js';
 import { initFX, rocket } from './fx.js';
@@ -18,14 +18,20 @@ import * as Q from './quests.js';
 import { QUESTS } from './questdata.js';
 import { initGames, useToy } from './games.js';
 import { spellRound, S as SPELL } from './spell.js';
+import { openMap as openMap2 } from './map.js';
+import { initGiving, treeSpot, thankYou, theoJar } from './giving.js';
+import { initRooms, enterRoom, leaveRoom, roomSpots, hasRoom, IN as ROOM } from './interior.js';
+import { moveNPC } from './npcs.js';
 
 let E, W, P, GAMES;
 export async function start(e, w, p) {
-  E = e; W = w; P = p;
+  E = e; W = w; P = p; setPadMode(G.settings.pad);
   initFX(E); initNPCs(E, W, P); T.initTalk(P, W); initDuel(E, W, P);
   GAMES = initGames(E, W, P, Q);
   initShop(E, P, useToy);
   Q.initQuests(E, W, P, GAMES);
+  initGiving(E, W, P, CHAT);
+  initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut() });
   $('#bMap').onclick = openMap; $('#bBag').onclick = openBag; $('#bQuests').onclick = Q.openLog; $('#bWords').onclick = openWords; $('#bMenu').onclick = openSettings;
   $('#prompt').onclick = () => act(); $('#bAct').addEventListener('pointerdown', e => { e.stopPropagation(); act(); });
   addEventListener('keydown', e => {
@@ -47,7 +53,7 @@ export async function afterStart() {
     P.lookAt = { pos: new THREE.Vector3(P.pos.x + 3, P.pos.y + 2.2, P.pos.z - 5), target: new THREE.Vector3(P.pos.x, P.pos.y + 1.2, P.pos.z) }; await wait(2600);
     P.lookAt = null; P.locked = false; document.body.classList.remove('cine');
     await Q.startQuest('m1', true);
-    toast(touch ? 'Move with the stick, swipe to look around. Tap ✦ to talk.' : '<b>WASD</b> to move, drag to look, <b>Space</b> to jump, <b>Shift</b> to run, <b>E</b> to talk.', 7000);
+    toast(touch ? (G.settings.pad ? 'Hold ▲ to walk, ◀ ▶ to turn, swipe to look around. Tap ✦ to talk.' : 'Move with the stick, swipe to look around. Tap ✦ to talk.') : '<b>WASD</b> to move, drag to look, <b>Space</b> to jump, <b>Shift</b> to run, <b>E</b> to talk.', 7000);
   } else { music.cue('journey'); toast(`Welcome back, ${G.name}!`); }
   Q.refresh();
 }
@@ -64,6 +70,8 @@ export function update(dt, t) {
   for (const d of W.doors) { const dd = Math.hypot(d.x - P.pos.x, d.z - P.pos.z); if (dd < 2.8 && Math.abs(W.groundAt(d.x, d.z, P.pos.y + 1) - P.pos.y) < 2) list.push({ d: dd, label: doorLabel(d), icon: d.icon || '🚪', run: () => door(d) }); }
   for (const s of Q.spots()) list.push(s);
   for (const s of GAMES.spots()) list.push(s);
+  for (const s of roomSpots()) list.push(s);
+  const ts = treeSpot(); if (ts) list.push(ts);
   list.sort((a, b) => a.d - b.d); cand = list[0] || null;
   const pr = $('#prompt'); if (cand) { pr.innerHTML = `${touch ? '' : '<kbd>E</kbd>'}${cand.icon} ${cand.label}`; pr.classList.add('on'); } else pr.classList.remove('on');
 }
@@ -73,6 +81,7 @@ const doorLabel = d => d.kind === 'house' ? 'Knock on the door' : d.kind === 'co
 
 async function door(d) {
   SFX.open();
+  if (hasRoom(d.id)) return goIn(d);
   if (d.kind === 'shop') return openShop(d.id, it => Q.event('buy', it.id));
   if (d.kind === 'job') return job(d.id);
   if (d.kind === 'both') { const c = await ask(d.name, 'Would you like to shop, or work a shift?', ['🛍 Shop', '✒️ Work a shift']); if (c === 0) return openShop(d.id, it => Q.event('buy', it.id)); if (c === 1) return job(d.id); return; }
@@ -82,6 +91,14 @@ async function door(d) {
   if (d.kind === 'house') return house(d);
   if (d.id === 'boathouse') return boathouse();
 }
+// walking into a shop, and back out again
+async function goIn(d) {
+  if (P.mount) { P.dismount(); drawHotbar(); } P.flying = false; document.body.classList.remove('flying');
+  await fade(true); const keeper = (Object.values(NPCS).find(n => n.shop === d.id) || NPCS[(JOBS[d.id] || {}).boss] || {}).id;
+  await enterRoom(d.id, d, keeper); setPlace(d.name); await wait(250); await fade(false);
+  if (!G.flags.roomTip) { G.flags.roomTip = 1; toast('You are inside! Walk to the counter to shop, to the work table to work a shift, or back to the door to leave.', 6500); }
+}
+async function goOut() { await fade(true); leaveRoom(); await wait(200); await fade(false); }
 async function job(id) { if (!JOBS[id]) { toast('Closed for the night.'); return; } const r = await workShift(id); if (r && r.right + r.missed >= Math.min(5, r.words.length)) await Q.event('shift', id); refreshHUD(); }
 
 // ---------------------------------------------------------------- talking to people
@@ -121,7 +138,9 @@ const CHAT = {
   morwenna: ['I am the Keeper of Words again. Every name in the Great Register, I check twice now. Including my own.', 'Thank you, $NAME. Nobody will be left out of the Register again. I will see to it.', 'If you ever want a word explained, come and find me. Words are much less lonely when someone reads them.'],
 };
 async function talk(n) {
+  if (await thankYou(n)) return;
   if (await Q.talkTo(n)) return;
+  if (await theoJar(n)) return;
   const lines = CHAT[n.id] || ['Lovely evening, isn’t it?'], line = lines[(G.talked[n.id] || 0) % lines.length];
   await T.open(n);
   if (Array.isArray(line)) { for (const l of line) await T.say(l[0], l[1]); } else await T.say(n.id, line);
@@ -191,34 +210,7 @@ async function boathouse() {
 }
 
 // ---------------------------------------------------------------- the map
-function openMap() {
-  const b = openPanel(`<h2>🗺 Spell Town</h2><div class="mapwrap"><canvas width="1100" height="1100"></canvas></div>
-    <div class="legend"><span>▲ you</span><span>✦ your quest</span><span>🚏 coach stops</span><span>green circles: sky islands</span><span>scroll or drag to look around</span></div>`);
-  const cv = b.querySelector('canvas'), x = cv.getContext('2d'); let zoom = 1.6, cx = P.pos.x, cz = P.pos.z;
-  const draw = () => { const S = 1100, sc = S / 900 * zoom, tx = v => S / 2 + (v - cx) * sc, tz = v => S / 2 + (v - cz) * sc;
-    x.fillStyle = '#1a1630'; x.fillRect(0, 0, S, S);
-    x.fillStyle = '#23304a'; x.beginPath(); x.ellipse(tx(LAKE.cx), tz(LAKE.cz), LAKE.rx * sc, LAKE.rz * sc, 0, 0, 7); x.fill();
-    x.fillStyle = '#243a2a'; x.beginPath(); x.arc(tx(-215), tz(0), 95 * sc, 0, 7); x.fill();
-    x.fillStyle = '#2e2846'; x.beginPath(); x.arc(tx(0), tz(0), 131 * sc, 0, 7); x.fill(); x.strokeStyle = '#6a5a8a'; x.lineWidth = 3 * zoom; x.stroke();
-    x.fillStyle = '#23304a'; x.fillRect(tx(CANAL.x0), tz(CANAL.z0), (CANAL.x1 - CANAL.x0) * sc, (CANAL.z1 - CANAL.z0) * sc);
-    x.strokeStyle = '#7a6a98'; x.lineCap = 'round'; for (const k in STREETS) { const s = STREETS[k]; x.lineWidth = s.w * sc; x.beginPath(); x.moveTo(tx(s.a[0]), tz(s.a[1])); x.lineTo(tx(s.b[0]), tz(s.b[1])); x.stroke(); }
-    x.fillStyle = '#7a6a98'; x.beginPath(); x.arc(tx(0), tz(0), SQUARE_R * sc, 0, 7); x.fill();
-    x.textAlign = 'center'; x.textBaseline = 'middle';
-    ISLANDS.forEach(I => { x.fillStyle = 'rgba(120,200,140,.3)'; x.beginPath(); x.arc(tx(I.x), tz(I.z), I.r * sc, 0, 7); x.fill(); });
-    x.font = `${Math.round(14 + zoom * 4)}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
-    for (const id in W.places) { const p = W.places[id]; if (p.icon) x.fillText(p.icon, tx(p.x), tz(p.z)); }
-    COACH.forEach(c => x.fillText('🚏', tx(c.x), tz(c.z)));
-    x.font = `700 ${Math.round(9 + zoom * 3)}px Cinzel, serif`; x.fillStyle = '#f0dca0';
-    for (const id in W.places) { const p = W.places[id]; if (zoom < 1.4 && !['fountain', 'observatory', 'aerie', 'grove', 'hollow', 'lighthouse', 'arena', 'stables', 'hall'].includes(id)) continue; x.fillText(p.name, tx(p.x), tz(p.z) + 14 + zoom * 3); }
-    x.fillStyle = '#c8f0c8'; ISLANDS.forEach(I => x.fillText(I.name, tx(I.x), tz(I.z) + I.r * sc + 10));
-    const tr = Q.tracked(), tg = tr && Q.targetOf(tr); if (tg) { x.font = `${Math.round(24 + zoom * 4)}px serif`; x.fillStyle = '#ffd977'; x.shadowColor = '#ffd977'; x.shadowBlur = 16; x.fillText('✦', tx(tg.x), tz(tg.z)); x.shadowBlur = 0; }
-    x.save(); x.translate(tx(P.pos.x), tz(P.pos.z)); x.rotate(Math.PI - P.yaw); x.fillStyle = '#ffd977'; x.shadowColor = '#ffd977'; x.shadowBlur = 12; x.beginPath(); x.moveTo(0, -13); x.lineTo(9, 10); x.lineTo(0, 5); x.lineTo(-9, 10); x.closePath(); x.fill(); x.restore(); };
-  draw();
-  cv.addEventListener('wheel', e => { e.preventDefault(); zoom = Math.min(6, Math.max(0.8, zoom * (e.deltaY > 0 ? 0.9 : 1.1))); draw(); }, { passive: false });
-  let drag = null; cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
-  cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect(), k = 900 / zoom / r.width; cx -= (e.clientX - drag.x) * k; cz -= (e.clientY - drag.y) * k; drag = { x: e.clientX, y: e.clientY }; draw(); });
-  cv.addEventListener('pointerup', () => { drag = null; });
-}
+function openMap() { openMap2(W, P); }
 
 // ---------------------------------------------------------------- the word tracker
 function openWords() {
@@ -247,9 +239,10 @@ function openSettings() {
     <div class="set"><span>Music</span>${seg('music', [[1, 'On'], [0, 'Off']])}</div>
     <div class="set"><span>Sound effects</span>${seg('sfx', [[1, 'On'], [0, 'Off']])}</div>
     <div class="set"><span>Glow effects</span>${seg('quality', [[1, 'On'], [0, 'Off (faster)']])}</div>
-    <h3>Controls</h3><p class="sub">${touch ? 'Left stick to move, drag anywhere to look, pinch to zoom. ✦ talks and uses things. ⤒ jumps (and flies up). On a flying ride, ▲ and ▼ go up and down.' : 'WASD or arrows to move · drag to look · scroll to zoom · Space jump / fly up · C fly down · Shift run · E talk / use · R hop off a ride · 1-6 hotbar · M map · B bag · Q quests · T words'}</p>
+    ${touch ? `<div class="set"><span>Moving on a touch screen</span>${seg('pad', [[1, 'Arrow buttons'], [0, 'Joystick']])}</div>` : ''}
+    <h3>Controls</h3><p class="sub">${touch ? (S.pad ? 'Hold ▲ to walk forward and ▼ to walk back; ◀ and ▶ turn you around (hold ▲ and ◀ together to curve). ' : 'Left stick to move. ') + 'Drag anywhere to look, pinch to zoom. ✦ talks and uses things. ⤒ jumps (and flies up). On a flying ride, ▲ and ▼ go up and down.' : 'WASD or arrows to move · drag to look · scroll to zoom · Space jump / fly up · C fly down · Shift run · E talk / use · R hop off a ride · 1-6 hotbar · M map · B bag · Q quests · T words'}</p>
     <div class="row2" style="margin-top:18px"><button class="btn ghost" id="stNew">Start a brand-new game</button></div>`);
   b.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(x => x.onclick = () => { const k = s.dataset.k; S[k] = +x.dataset.v; s.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); save();
-    if (k === 'music') music.setOn(!!S.music); if (k === 'quality') { E.bloom.enabled = !!S.quality; E.Q.bloom = !!S.quality; } if (k === 'voice' && S.voice) speak('Spell Town'); }));
+    if (k === 'music') music.setOn(!!S.music); if (k === 'quality') { E.bloom.enabled = !!S.quality; E.Q.bloom = !!S.quality; } if (k === 'voice' && S.voice) speak('Spell Town'); if (k === 'pad') setPadMode(S.pad); }));
   b.querySelector('#stNew').onclick = async () => { const c = await ask('Start over?', `This erases ${G.name}’s whole game: every Lumen, every item, every spelled word. It cannot be undone.`, ['Erase and start over', 'Keep my game']); if (c === 0) { wipe(); location.reload(); } };
 }
