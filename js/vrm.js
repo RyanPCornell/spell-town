@@ -75,6 +75,9 @@ const vrmLoader = new GLTFLoader(); vrmLoader.register(p => new VRMLoaderPlugin(
 export async function makeVRMPerson(url, o = {}) {
   const [gltf, src] = await Promise.all([vrmLoader.loadAsync(url), loadSource()]);
   const vrm = gltf.userData.vrm; VRMUtils.removeUnnecessaryVertices(gltf.scene); VRMUtils.combineSkeletons?.(gltf.scene);
+  // Skirts: the VRoid defaults are so loose that the leg colliders flick them up to the hips when walking and nothing pulls
+  // them back. Firmer, with a little weight, they sway but stay at the knee.
+  if (vrm.springBoneManager) for (const j of vrm.springBoneManager.joints) if (/Skirt/i.test(j.bone.name)) Object.assign(j.settings, { stiffness: 4, gravityPower: 1, dragForce: 0.6 });
   if (vrm.meta?.metaVersion === '0') VRMUtils.rotateVRM0(vrm);
   vrm.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
   const root = new THREE.Group(); root.add(vrm.scene); if (o.scale) vrm.scene.scale.setScalar(o.scale);
