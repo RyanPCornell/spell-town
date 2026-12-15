@@ -1,0 +1,282 @@
+// The stories of Spell Town. Main chapters run in order; side quests open up as you meet people.
+// In dialogue, a plain string is said by the step's `who`; ['you', text] is you; [id, text] is someone else.
+// {word} = a spelling-bee word (shown in its own colour). $NAME = the player's name.
+import { ISLANDS } from './places.js';
+
+const isl = id => ISLANDS.find(i => i.id === id);
+
+// 26 letters of the Runaway Alphabet, all over the world. [x, z, y?] (y given = floating at that height)
+export const LETTERS = [
+  [3, 6], [-20, 14], [24, -22], [60, -4], [-64, 6], [0, -70], [52, -90], [-52, -96], [0, 62.5, 3.2], [-62, 60.5, 2.2],
+  [66, 60.5, 2.2], [0, 126], [92, 187, 0.8], [-86, -150, 66.5], [132, -126, 88.5], [-150, 64, 76.5], [30, -40, 120.5], [0, -230],
+  [182, -80], [168, 34], [-222, 4], [-250, 70], [-82, -92], [118, 0], [-118, 0], [150, 100, 6],
+];
+
+export const QUESTS = {
+  // ======================================================================== MAIN STORY
+  m1: { name: 'The Midnight Coach', kind: 'main', giver: 'mayor', blurb: 'You have just arrived in Spell Town. Find your feet, and find out why the lanterns keep going dark.',
+    steps: [
+      { t: 'talk', who: 'mayor', text: 'Talk to *Mayor Pennyworth* in Lantern Square', say: [
+        ['mayor', 'Ah! You must be $NAME, off the Midnight Coach. Welcome, welcome to Spell Town!', { gesture: 'wave' }],
+        'Mind the fountain, it sings when it is happy. That stone in the middle is the Lexicon Stone, and it is the beating heart of this town.',
+        'You see, everything here runs on words. Every lantern, every sign, every cart and carriage. Spell a word well, and something somewhere starts to glow.',
+        'And that is the work of this town: spelling. Every word you spell earns you one Lumen, our little golden coin. Spell enough and you can buy anything in Spell Town. Hats! Pastries! A whole {mammoth}, if you like. A small one.',
+        ['you', 'A mammoth?'],
+        'A teacup {mammoth}. Very sweet. Very hairy. Now, your room is ready at the Inkpot Inn on Market Row. Here is the key.',
+        'Oh, and one more thing, $NAME. The lanterns have been going dark lately, one by one. It is probably nothing. Probably. Bartholomew Wick at the Lamplighters’ Guild could use a fresh pair of hands.' ] },
+      { t: 'go', place: 'inn', r: 4, text: 'Find your room at the *Inkpot Inn* on Market Row (west of the square)', arrive: 'Your very own room at the Inkpot Inn! Come back here any time to rest or change your look.' },
+      { t: 'talk', who: 'wick', text: 'Meet *Bartholomew Wick* at the Lamplighters’ Guild (north up Lantern Row)', say: [
+        'Hm? A new face. Good, good. I need every pair of hands I can {scrounge}.',
+        'Three lanterns went out on Starling Street last night. Not blown out, mind you. *Unwritten.* The word that lit them was simply gone, as if someone had rubbed it off the glass.',
+        ['you', 'Who would do that?'],
+        'That is the {conundrum}, isn’t it. For now, the town still needs light. Work a shift with me: spell the words, light the lanterns. One Lumen a word, and my eternal gratitude.' ] },
+      { t: 'job', job: 'guild', text: 'Work a shift at the *Lamplighters’ Guild* (step inside the door)' },
+      { t: 'talk', who: 'wick', text: 'Tell *Mr. Wick* how it went', say: [
+        'Look at that! Twenty lanterns burning bright, all down the {avenue}. You have a gift, $NAME.',
+        'But here is the strange thing. While you were working, Constable Quill came by. Letters have been hopping off the shop signs on Market Row. Whole letters, running down the street on their own.',
+        'Something in this town is coming {awry}. Go and find the Constable in Lantern Square, would you? And take this cap. Every lamplighter wears one.' ] },
+    ], reward: { coins: 10, items: ['h_lamplighter'] } },
+
+  m2: { name: 'The Runaway Letters', kind: 'main', giver: 'quill', req: ['m1'], blurb: 'Letters are escaping from the shop signs. Catch them before Market Row forgets its own name.',
+    steps: [
+      { t: 'talk', who: 'quill', text: 'Find *Constable Quill* in Lantern Square', say: [
+        'Halt! Oh. Sorry. You are not a letter. I have been chasing letters all evening and everyone is starting to look like one.',
+        'Constable Ferris Quill, at your service. This is a proper {predicament}. Nine letters have jumped off the signs on Market Row and they are running about like {puckish} little squirrels.',
+        'The bakery sign now says *MARIGOLD’S BAKER*. The baker is not pleased. Nor is the Y.',
+        ['you', 'I’ll catch them!'],
+        'Splendid! They are quick, mind. Run at them, and do not let them get away. They are {elusive} little things. East along Market Row, past the bakery.' ] },
+      { t: 'collect', text: 'Catch the runaway letters on *Market Row* (east of the square)', icons: ['S', 'P', 'E', 'L', 'L', 'T', 'O', 'W', 'N'], color: '#ffd977', flee: 5.2,
+        spots: [[38, -6], [46, 7], [58, -9], [70, 5], [80, -7], [92, 6], [100, -4], [108, 8], [116, -2]], area: [32, -11, 120, 11] },
+      { t: 'spell', at: [92, 0], r: 6, n: 5, text: 'Put the letters back on the signs (stand in the middle of *Market Row*)', title: '🔤 Back on the signs!', scene: 'Spell each word to fix a letter back onto a sign. They wriggle, but they stay.' },
+      { t: 'talk', who: 'quill', text: 'Report back to *Constable Quill*', say: [
+        'You did it! The bakery is a bakery again. Marigold has stopped shouting. Mostly.',
+        'But look at this. I found it stuck to the back of the sign. A scrap of paper, and on it, in silver ink: *UNWRITE*.',
+        'Lanterns going dark. Letters running away. Someone is unwriting Spell Town, $NAME, one word at a time. And whoever it is knows real magic.',
+        'If you are going to help me get to the bottom of this, you will need a wand you can trust, and someone to teach you how to use it. Go and see Ilse Thornquist on Wandwright Way. Tell her I sent you. She will be {surly} about it, but she will help.' ] },
+    ], reward: { coins: 15 } },
+
+  m3: { name: 'Wandwork', kind: 'main', giver: 'ilse', req: ['m2'], blurb: 'Learn to duel from the finest wandmaker in Spell Town.',
+    steps: [
+      { t: 'talk', who: 'ilse', text: 'Meet *Ilse Thornquist* outside Thornquist Wands, on Wandwright Way', say: [
+        'Ferris sent you? Of course he did. Ferris sends everyone. Let me look at you.',
+        'Hm. A twig wand. Charming. It will do, for now. A wand is only a pointer, $NAME. The magic is in the words.',
+        'Here is how a duel works. Every spell costs words. A spark costs two. You spell them, and the better you spell, the stronger it flies. Miss a word and the spell is weaker. Miss them all and it fizzles.',
+        'Watch the other side. They will always show you what they are about to do. When something big is coming, raise a shield.',
+        'I will teach you *Bulwark*, the shield. Two words, and it soaks up a hit. Now, off to the Duelling Green, north-west of here. My practice scarecrow is waiting for you. Be gentle. He is a {mentor} to many.' ], after: 'learnShield' },
+      { t: 'duel', foe: 'dummy', at: { x: -82, z: -92, dir: 0 }, r: 12, text: 'Duel the *Practice Scarecrow* on the Duelling Green', intro: 'Ilse’s scarecrow wobbles to attention. Pick a spell, then spell its words!' },
+      { t: 'talk', who: 'ilse', text: 'Return to *Ilse* on Wandwright Way', say: [
+        'Not bad. Not bad at all! The scarecrow says you have a very {distinctive} style. He has never said that before. He has never said anything before.',
+        'Now listen. Strange news from the canal. The skipper boys say something long and black is swimming under Gargoyle Bridge, and it is eating the names right off the boats.',
+        'Go and talk to young Otis on Canal Walk, south of the square. He has seen it. And $NAME? You can buy better wands from me, and new spells from Quire & Quill. A good wand makes every word hit harder.' ] },
+    ], reward: { coins: 15 } },
+
+  m4: { name: 'Under Gargoyle Bridge', kind: 'main', giver: 'otis', req: ['m3'], blurb: 'Something in the canal is eating the names off the boats.',
+    steps: [
+      { t: 'talk', who: 'otis', text: 'Talk to *Otis* on Canal Walk (south of the square)', say: [
+        'You’re the new speller! Everybody’s talking about the letter chase. My little sister says you ran like a {whirlybird}.',
+        'Okay, listen. Last night I was skipping stones off Gargoyle Bridge, and the water went black. Like ink. And then this huge long thing came up, with eyes like lanterns, and it licked the name right off the {canoe} by the steps!',
+        'Now the canoe doesn’t know what it’s called. It just sort of drifts around looking sad.',
+        ['you', 'I’ll go and look.'],
+        'Really? You’re so brave. Or maybe a bit {reckless}. Either way, I’ll be right behind you. Quite far behind you.' ] },
+      { t: 'go', x: 0, z: 49, r: 6, text: 'Go to *Gargoyle Bridge* where Lantern Row crosses the canal', arrive: 'The canal water turns black as ink. Something stirs below the bridge...' },
+      { t: 'duel', foe: 'inkwyrm', at: { x: 0, z: 48, dir: 0 }, r: 8, auto: true, text: 'Face the *Inkwyrm*!', intro: 'The Inkwyrm rises out of the canal in a spray of black ink!' },
+      { t: 'talk', who: 'otis', text: 'Tell *Otis* what happened', say: [
+        'Whoa. WHOA. You did it! It just went all calm and slid back under the bridge. I think it was purring?',
+        ['you', 'It wasn’t mean. It was hungry. Someone has been feeding it words.'],
+        'Look, it coughed this up. It’s a page from a book, all smudgy. There’s writing on it in silver ink. It says *“The Great Register of Spell Town. Page 13.”* But the bottom of the page is torn off.',
+        'Mistress Folio at the bookshop knows about every book ever. Take it to her! And here, take these Lumens. The whole canal chipped in. The canoe would too, if it remembered how.' ] },
+    ], reward: { coins: 25 } },
+
+  m5: { name: 'The Briar and the Book', kind: 'main', giver: 'folio', req: ['m4'], blurb: 'A torn page from the Great Register leads into the Moonwood.',
+    steps: [
+      { t: 'talk', who: 'folio', text: 'Show the torn page to *Mistress Folio* at Quire & Quill (Wandwright Way)', say: [
+        'Shh. Oh, it is you. You may speak. The cat is asleep, and she is the only one I shush for.',
+        'Let me see that page. Oh my. Oh my, my. This is from the *Great Register*, the book where the name of every soul in Spell Town is written. It is kept in the Town Hall {vault}.',
+        'And this ink! It is briar-ink, brewed from the thorns of the Moonwood. Only one person grows those thorns: Fenna, the {dryad} of the Moonwood, far west past the town wall.',
+        'Go to her, $NAME. But be careful. The Moonwood has a guardian, the Briar Golem, and it does not like visitors who have not been introduced.' ] },
+      { t: 'go', x: -196, z: -6, r: 10, text: 'Travel west into the *Moonwood* (through the west gate)', arrive: 'The trees lean closer. Thorns creak. Something enormous is unfolding from the bracken...' },
+      { t: 'duel', foe: 'golem', at: { x: -196, z: -6, dir: -Math.PI / 2 }, r: 10, auto: true, text: 'Face the *Briar Golem*!', intro: 'The Briar Golem rises from the bracken, thorns bristling!' },
+      { t: 'talk', who: 'fenna', text: 'Meet *Fenna* at the great tree in the Moonwood', say: [
+        'Peace, little speller. The golem only guards. You have shown it you mean no harm, and now it will let you pass whenever you like.',
+        'You carry a page of the Great Register. I know whose ink that is, because she bought the thorns from me. Her name is Morwenna Quell.',
+        'Long ago, Morwenna was the Keeper of Words in Spell Town. She wrote every name into the Great Register in her beautiful hand. But one winter, there was a fire in the Town Hall. Many pages were lost, and when the town wrote the book again... her own name was left out.',
+        'Nobody meant to. But without her name in the Register, the town stopped seeing her. People walked past her. Shopkeepers looked through her. She became a {spectral} sort of person, there and not there.',
+        ['you', 'That’s so sad.'],
+        'It is. And sadness that is left alone too long can turn into something {spiteful}. Now she unwrites the town, so that everyone will know how it feels.',
+        'To find her, you must see the whole town at once, from above. Go to the Aerie, east of town, and ask Wynn about the sky islands. Here: a little Moonwood magic for your journey.' ] },
+    ], reward: { coins: 25, items: ['f_cloudfloss'] } },
+
+  m6: { name: 'Lights in the Sky', kind: 'main', giver: 'wynn', req: ['m5'], blurb: 'Relight the four beacons on the sky islands to see the whole town at once.',
+    steps: [
+      { t: 'talk', who: 'wynn', text: 'Talk to *Wynn* at the Aerie (east of town, up the hill)', say: [
+        'Hi! Sorry, I have straw in my hair. I always have straw in my hair. You must be $NAME. Fenna sent a moth to say you were coming.',
+        'The sky islands each have an old beacon on top. When all four are lit, you can see every street of Spell Town at once, even the hidden ones. Nobody has lit them in years.',
+        'You need wings to get up there. So... would you like to borrow Biscuit? Biscuit is my best hippogriff. Ever so fast. Ever so proud.',
+        'Just remember: *always bow to a hippogriff first.* It is very {churlish} not to.' ], choice: { q: 'Biscuit stares at you with huge amber eyes.', options: ['Bow politely', 'Climb straight on'], fail: 1, failSay: ['wynn', 'Oof! Biscuit has turned around and is showing you his tail feathers. That means *“how rude.”* Try again, and bow this time!'] }, after: 'loanGriff' },
+      { t: 'spell', island: 'lantern', r: 14, n: 4, text: 'Fly to *Lantern Isle* and relight its beacon (hold Space to fly up)', title: '🔥 Relight the beacon', scene: 'Spell the words to wake the old beacon on Lantern Isle.', after: 'lightIsle' },
+      { t: 'spell', island: 'wordmill', r: 14, n: 4, text: 'Fly to *the Wordmill* island and relight its beacon', title: '🔥 Relight the beacon', scene: 'The great sails of the Wordmill creak. Spell the words to light its beacon.', after: 'lightIsle' },
+      { t: 'spell', island: 'starfall', r: 14, n: 4, text: 'Fly to *Starfall Garden* and relight its beacon', title: '🔥 Relight the beacon', scene: 'Crystals hum all around you. Spell the words to light the beacon.', after: 'lightIsle' },
+      { t: 'spell', island: 'crown', r: 12, n: 5, text: 'Fly up to *the Cloud Crown*, the highest island, high above the square', title: '🔥 The last beacon', scene: 'The highest point in Spell Town. Spell the words, and see everything.', after: 'lightIsle' },
+      { t: 'run', fn: 'seeTown' },
+      { t: 'talk', who: 'wynn', text: 'Return Biscuit to *Wynn* at the Aerie', say: [
+        'You lit all four! I saw them from here! The whole sky went gold!',
+        ['you', 'I saw something, Wynn. A light in the Hush Hollow, south-west of the Moonwood. And at the Observatory, the stargazer was waving a lantern at me.'],
+        'Then go to the Observatory first. Orrin sees everything from up there. And thank you for being kind to Biscuit. He says you can visit any time. He says it with his eyebrows.',
+        'If you ever want a hippogriff of your own, I raise them here. They are a thousand Lumens, because they eat a thousand Lumens’ worth of fish.' ], after: 'returnGriff' },
+    ], reward: { coins: 30 } },
+
+  m7: { name: 'The Hush', kind: 'main', giver: 'orrin', req: ['m6'], blurb: 'Something in the Hush Hollow is swallowing every sound.',
+    steps: [
+      { t: 'talk', who: 'orrin', text: 'Climb to *the Observatory* on the hill north of town and talk to Orrin', say: [
+        'There you are. I watched you light the beacons through my telescope. Splendid {escapade}. Now look through here.',
+        'See the Hush Hollow? The stones there glow when sound gathers. And something is gathering every sound in the valley. The owls have gone quiet. The crickets. Even the wind.',
+        'Those little floating lights are *Hushlings*. They are harmless, really. Lost sounds, looking for someone to say them. Speak a word to each one, and it will fly home.',
+        'But something larger hides in the middle of the Hollow. Something that will not want to give the sounds back. Be ready, $NAME.' ] },
+      { t: 'collect', text: 'Free the *Hushlings* in the Hush Hollow (south-west, past the Moonwood)', icons: ['🫧', '🫧', '🫧', '🫧', '🫧', '🫧'], color: '#c8d8ff', spellEach: 1,
+        spots: [[-238, 58], [-262, 62], [-244, 84], [-258, 80], [-232, 72], [-268, 70]] },
+      { t: 'duel', foe: 'wraith', at: { x: -250, z: 70, dir: 0 }, r: 14, auto: true, text: 'Face the *Hush Wraith*', intro: 'The silence thickens into a towering, hooded shape: the Hush Wraith!' },
+      { t: 'run', fn: 'wraithMessage' },
+      { t: 'talk', who: 'mayor', text: 'Warn *Mayor Pennyworth* in Lantern Square', say: [
+        'Midnight at the Lantern Clock? Tonight? Oh, oh dear. Oh, my hat.',
+        'Right. {Composure}. The Mayor of Spell Town does not panic. The Mayor of Spell Town makes a list.',
+        'One: everyone stays indoors. Two: the lamplighters keep every lantern burning. Three: $NAME, you meet Morwenna at the clock.',
+        'You have done more for this town in a few days than most do in a lifetime. Rest up, buy something lovely, practise your spells. Come and find me when you are ready.' ] },
+    ], reward: { coins: 30 } },
+
+  m8: { name: 'Midnight at the Lantern Clock', kind: 'main', giver: 'mayor', req: ['m7'], blurb: 'Morwenna Quell is waiting at the Lantern Clock.',
+    steps: [
+      { t: 'talk', who: 'mayor', text: 'Tell *Mayor Pennyworth* you are ready', say: [
+        'Are you ready, $NAME? Truly? You may want a stronger wand, and a spell or two from Quire & Quill. The Dawnburst, if you can afford it. They say it can light a whole sky.',
+        'Whatever happens, Spell Town is proud of you. Now go. The clock is about to strike.' ] },
+      { t: 'go', x: 6, z: -6, r: 7, text: 'Go to *the Lantern Clock* in the square', arrive: 'The clock strikes twelve. Every lantern in the square flickers...', after: 'morwennaAppears' },
+      { t: 'talk', who: 'morwenna', text: 'Face *Morwenna Quell*', say: [
+        'So. You are the speller everyone is talking about. Funny. Nobody has talked about me for thirty years.',
+        ['you', 'Fenna told me what happened. About the fire, and the Register.'],
+        'Then you know. I wrote every name in this town. Every baby, every baker, every bothersome little poet. And when they wrote the book again, they left me out. Not one person noticed.',
+        'So I am giving them a gift. I am unwriting them, one word at a time, until they know exactly how it feels to be {obscure}.',
+        ['you', 'Hurting the town won’t give you your name back.'],
+        'Perhaps not. But it will be {exceedingly} satisfying. Raise your wand, little speller.' ], after: 'faceOff' },
+      { t: 'duel', foe: 'morwenna', at: { x: 0, z: -2, dir: Math.PI * 0.75 }, r: 30, auto: true, text: 'Duel *Morwenna Quell*!', intro: 'Morwenna raises a wand of black glass. The clock hands spin wildly!', music: 'unspeller' },
+      { t: 'talk', who: 'morwenna', text: 'Speak to *Morwenna*', say: [
+        'You... you are stronger than you look. Every word of yours landed like a bell.',
+        ['you', 'I don’t want to beat you. I want to fix it. Let me write your name back into the Register.'],
+        'You would do that? After everything?',
+        ['you', 'It’s what this town is for. Words.'] ] },
+      { t: 'spell', at: [0, -2], r: 30, n: 6, auto: true, text: 'Write Morwenna’s name back into the Great Register', title: '✒️ The Great Register', scene: 'Six words, in your very best spelling, to write *Morwenna Quell* back into Spell Town forever.' },
+      { t: 'run', fn: 'finale' },
+      { t: 'talk', who: 'mayor', text: 'Celebrate with *Mayor Pennyworth*', say: [
+        'Look! LOOK! Every lantern in Spell Town is burning, brighter than I have ever seen them!',
+        'And Morwenna Quell is back where she belongs. Keeper of Words, at the Town Hall, as of tonight. I have already written it down. Twice. In ink.',
+        '$NAME, on behalf of every person in Spell Town: thank you. This is the Crystal Wand of the Lexicon. It was carved from a shard of the stone in our fountain, and it has waited a hundred years for a speller like you.',
+        'The town is yours to explore. There are still four thousand words out there, and shops full of wonders. And I hear Wynn has a hippogriff with your name on it, for a price.' ] },
+    ], reward: { coins: 100, items: ['w_crystal', 'n_hero'] } },
+
+  // ======================================================================== SIDE QUESTS
+  s_alphabet: { name: 'The Runaway Alphabet', kind: 'side', giver: 'folio', req: ['m2'], blurb: 'All 26 letters of the old town alphabet have scattered across Spell Town. Some are on the ground, some in the canal, some up in the sky.',
+    offer: ['The runaway letters gave me an idea. The *old town alphabet*, the golden one that hung over our door, ran away years ago. Twenty-six letters, scattered everywhere. On rooftops. In the lake. Up on the sky islands, I suspect.', 'Will you find them for me? Take your time. Years, if you like. I am very patient.'],
+    steps: [ { t: 'collect', text: 'Find all 26 golden letters, anywhere in Spell Town', alphabet: true, color: '#ffd977' },
+      { t: 'talk', who: 'folio', text: 'Bring the alphabet home to *Mistress Folio*', say: ['A, B, C... all the way to Z! Every one of them! I may weep. I am weeping. The cat is concerned.', 'Here. This is the Alphabet Halo. The letters wanted to stay close to you, I think. They have grown fond of you.'] } ],
+    reward: { coins: 100, items: ['a_alphabet'] } },
+
+  s_scoop: { name: 'Pip’s Big Scoop', kind: 'side', giver: 'pip', req: ['m1'], blurb: 'Help Pip get three quotes for the Gazette.',
+    offer: ['Extra! Extra! Well, not yet. I need a story for tomorrow’s Gazette and I’ve got nothing! Editor Inkwhistle says one more empty front page and I’m back to sweeping the press.', 'Can you get me three quotes? Ask Marigold at the bakery, Mr. Hatter at Hatter’s Heights, and Old Salt down at the harbor what they think of all these goings-on.'],
+    steps: [
+      { t: 'talk', who: 'marigold', text: 'Get a quote from *Marigold* at the bakery', say: ['A quote? For the Gazette? Oh, how {exceedingly} exciting! Write this down: “Marigold’s buns are still the best in town, letters or no letters.”', 'Was that a good quote? Should I say something about the mystery? No? Buns it is.'] },
+      { t: 'talk', who: 'hatter', text: 'Get a quote from *Mr. Hatter* at Hatter’s Heights', say: ['A quote. Very well. “In uncertain times, a person needs a good hat.” There. Profound. {Unabridged}.', 'You may also mention we have a sale on {fez} hats. Several fezzes. A fezzes sale. A fez-tival.'] },
+      { t: 'talk', who: 'salt', text: 'Get a quote from *Old Salt* at the harbor', say: ['Quote, is it? Here’s yer quote: “The fish have been whispering. Whispering about a lady in silver ink.” Ha! Put that on yer front page.', 'Heh. Course, the fish whisper about everything. Mostly worms.'] },
+      { t: 'talk', who: 'pip', text: 'Bring the quotes back to *Pip*', say: ['These are AMAZING! “A lady in silver ink”! That’s my headline! Editor Inkwhistle is going to faint. In a good way.', 'Here, my whole week’s tips. You earned them. And if you ever want a real job, the Gazette always needs typesetters!'] },
+    ], reward: { coins: 15 } },
+
+  s_pies: { name: 'Hot Pies, Fast!', kind: 'side', giver: 'marigold', req: ['m1'], blurb: 'Deliver three hot pies before they go cold.',
+    offer: ['Oh, love, you are just in time! Three pies, piping hot, and my delivery boy has a cold. One to the Owl Post, one to the Boathouse at the harbor, one to Starburst & Daughters on Tailor Lane.', 'They will be cold in two minutes, and a cold pie is a {travesty}. Run!'],
+    steps: [
+      { t: 'collect', text: 'Deliver the pies before they go cold!', timer: 120, icons: ['🥧', '🥧', '🥧'], color: '#ffb870', places: ['post', 'boathouse', 'fireworks'], deliver: true },
+      { t: 'talk', who: 'marigold', text: 'Tell *Marigold* the pies arrived hot', say: ['All three, still steaming? You are a marvel, love. A {miraculous} marvel.', 'Here: a Tall Panettone, fresh out of the oven. Eat it and you will grow so tall you can see over the roofs!'] },
+    ], fail: 'Oh no, the pies went cold! Talk to *Marigold* to try again.', reward: { coins: 20, items: ['f_panettone'] } },
+
+  s_ponies: { name: 'The Great Pony Stampede', kind: 'side', giver: 'barnaby', req: ['m1'], blurb: 'Four ponies have escaped from Barnaby Stables.',
+    offer: ['Well, I’ll be a {pedigree} pony! Someone left the paddock gate open and four of my ponies are galloping about Barnaby Meadows.', 'They are not wicked, just full of beans. Catch all four and I’ll make it worth your while.'],
+    steps: [ { t: 'collect', text: 'Catch the four escaped ponies in *Barnaby Meadows* (east of town)', icons: ['🐴', '🐴', '🐴', '🐴'], color: '#ffd0a0', flee: 7.5, spots: [[150, 50], [182, 30], [176, 60], [140, 30]], area: [125, 15, 205, 75] },
+      { t: 'talk', who: 'barnaby', text: 'Tell *Barnaby* the ponies are home', say: ['All four! Not a scratch on them, and they look very pleased with themselves.', 'Thank you, $NAME. If you ever want a horse of your own, you know where to find me. Pony, horse or the Moonlit Unicorn. She is very fussy, mind.'] } ],
+    reward: { coins: 30 } },
+
+  s_fish: { name: 'Whispers from the Deep', kind: 'side', giver: 'salt', req: ['m1'], blurb: 'Old Salt wants to know what the fish of Lake Lumen are saying.',
+    offer: ['Ahoy, young speller. You look like someone who can keep a secret. The fish of Lake Lumen have been whispering, and I am too old to listen properly.', 'Take this rod. Catch me three fish off the end of the pier and listen to what they say. Then come back and tell me.'],
+    start: 'giveRod',
+    steps: [ { t: 'event', ev: 'fish', count: 3, text: 'Catch 3 fish off the *Harbor Pier* (use the Willow Fishing Rod from your bag)' },
+      { t: 'talk', who: 'salt', text: 'Tell *Old Salt* what the fish said', say: [['you', 'They kept saying the same thing. “The Keeper of Words is lonely.”'], 'Is that so. The Keeper of Words... Now there’s a name I haven’t heard in a long time.', 'Keep the rod. You’ve got the touch. And here’s a little something for yer trouble.'] } ],
+    reward: { coins: 20 } },
+
+  s_moss: { name: 'Moonmoss for Hester', kind: 'side', giver: 'hester', req: ['m3'], blurb: 'Gather glowing moonmoss mushrooms from the Moonwood.',
+    offer: ['You there! Yes, you. You have the look of someone who does not mind getting their boots muddy.', 'I need six moonmoss mushrooms from the Moonwood for my Moonjump Draught. They glow blue. Do not lick them. I cannot stress that enough.'],
+    steps: [ { t: 'collect', text: 'Gather 6 glowing *moonmoss* mushrooms in the Moonwood (west of town)', icons: ['🍄', '🍄', '🍄', '🍄', '🍄', '🍄'], color: '#7ad8ff', spots: [[-170, -30], [-190, 20], [-210, -40], [-235, 25], [-200, -70], [-160, 30]] },
+      { t: 'talk', who: 'hester', text: 'Bring the moonmoss to *Hester*', say: ['Six! And you did not lick a single one. I can tell. Your tongue is not blue.', 'Here, one Moonjump Draught, the very first of the batch. Drink it and you will jump like the moon is pulling you up by your ears.'] } ],
+    reward: { coins: 20, items: ['f_moon'] } },
+
+  s_books: { name: 'Overdue!', kind: 'side', giver: 'folio', req: ['m1'], blurb: 'Six library books have flown off and refuse to come back.',
+    offer: ['The Hushless Library has a problem. Six books were not returned on time, and books in Spell Town take that very personally. They have flown off in a huff.', 'They are fluttering about Lantern Row. They will fly away when you come near. Books are {elusive} when they sulk.'],
+    steps: [ { t: 'collect', text: 'Catch the 6 sulking books flying around *Lantern Row* (north of the square)', icons: ['📕', '📗', '📘', '📙', '📓', '📔'], color: '#ffd977', flee: 4.5, fly: 2.5, spots: [[4, -34], [-4, -48], [5, -62], [-5, -78], [4, -94], [-3, -108]], area: [-7, -118, 7, -30] },
+      { t: 'talk', who: 'folio', text: 'Return the books to *Mistress Folio*', say: ['Oh, look at them, all sheepish. There, there. Back on the shelf you go.', 'Here is a copy of the Spell Town Compendium, with my thanks. Every page of our history. The cat has only sat on some of it.'] } ],
+    reward: { coins: 25, items: ['k_compendium'] } },
+
+  s_mouse: { name: 'Tick, Tock, Catch the Clock!', kind: 'side', giver: 'tock', req: ['m1'], blurb: 'Gideon Tock’s clockwork mouse has wound itself up and run away.',
+    offer: ['Tick-tock, tick-tock! Oh, it is terrible! My clockwork mouse, Sprocket, wound himself up and ran off down Wandwright Way!', 'He is very fast and very silly. If you can catch him, I will give you something bouncy.'],
+    steps: [ { t: 'collect', text: 'Catch *Sprocket* the clockwork mouse on Wandwright Way', icons: ['🐭'], color: '#ffd977', flee: 8, spots: [[-52, -30]], area: [-58, -100, -46, 40] },
+      { t: 'talk', who: 'tock', text: 'Return Sprocket to *Mr. Tock*', say: ['Sprocket! You naughty little gizmo! Back in your box.', 'Here, the bounciest ball I have ever made. Kick it anywhere. It will come back. Eventually.'] } ],
+    reward: { coins: 15, items: ['t_ball'] } },
+
+  s_festival: { name: 'A Festival of Light', kind: 'side', giver: 'starburst', req: ['m1'], blurb: 'Hilde wants to see a firework go up over Lantern Square.',
+    offer: ['Oh ho! A customer! Or a {bystander}! Either way, listen.', 'The town has been so gloomy with all these dark lanterns. Buy any firework from my shop, set it off in Lantern Square, and cheer everybody up!'],
+    steps: [ { t: 'event', ev: 'firework', near: [0, 0, 32], count: 1, text: 'Launch a firework in *Lantern Square* (buy one at Starburst & Daughters on Tailor Lane)' },
+      { t: 'talk', who: 'starburst', text: 'Tell *Hilde* about your firework', say: ['I SAW IT! Everybody saw it! Did you hear the whole square go “ooooh”? That is the best sound in the world.', 'Here, two Peony Shells on the house. Go and make more people go “ooooh”.'] } ],
+    reward: { coins: 10, items: ['t_peony', 't_peony'] } },
+
+  s_ladder: { name: 'The Duelling Ladder', kind: 'side', giver: 'ilse', req: ['m3'], blurb: 'Climb the ladder of friendly duels at the Duelling Green.',
+    offer: ['You have the makings of a true duellist, $NAME. Five spellers in this town would love a friendly match. Beat all five, and I will make you a Champion of the Green.', 'Each one is harder than the last. I am the fifth. I do not go easy.'],
+    steps: [ { t: 'ladder', text: 'Win the friendly duels on the Duelling Green' },
+      { t: 'talk', who: 'ilse', text: 'Claim your title from *Ilse*', say: ['Five for five. Even me. I have not lost a duel in eleven years, you know. You {flabbergast} me.', 'Champion of the Green. Take this wand: Ebony and Starlight. You have earned it.'] } ],
+    reward: { coins: 40, items: ['w_ebony'] } },
+
+  s_teacups: { name: 'Teacups Adrift', kind: 'side', giver: 'tibby', req: ['m1'], blurb: 'Five of Tibby’s teacups floated away down the canal.',
+    offer: ['Oh, dear, oh dear. I was washing the teacups in the canal, as one does, and five of them floated right away.', 'They are bobbing about the canal somewhere. You may have to swim! The water is warm. Mostly.'],
+    steps: [ { t: 'collect', text: 'Fish 5 teacups out of the *canal* (you can swim!)', icons: ['☕', '☕', '☕', '☕', '☕'], color: '#ffe0b0', spots: [[-100, 60, -0.4], [-30, 58, -0.4], [30, 63, -0.4], [90, 59, -0.4], [130, 61, -0.4]] },
+      { t: 'talk', who: 'tibby', text: 'Bring the teacups back to *Mrs. Teaspoon*', say: ['All five! And not a chip on them. You are a treasure, dear.', 'Sit, sit. Have a cup of Gyokuro on the house. It makes your feet quick as anything.'] } ],
+    reward: { coins: 15, items: ['f_gyokuro'] } },
+
+  s_cat: { name: 'Where’s Marmalade?', kind: 'side', giver: 'whisker', req: ['m1'], blurb: 'Pim Whisker’s cat has wandered off into the Moonwood.',
+    offer: ['Have you seen Marmalade? Orange, round, very opinionated? She went chasing a moth into the Moonwood and has not come back.', 'Moths are her weakness. Her other weakness is sardines. And naps. She has many weaknesses.'],
+    steps: [ { t: 'collect', text: 'Find *Marmalade* the cat somewhere in the Moonwood', icons: ['🐈'], color: '#ffb050', spots: [[-238, -60]] },
+      { t: 'talk', who: 'whisker', text: 'Bring Marmalade home to *Pim*', say: ['MARMALADE! You silly, round, orange thing! Look at the leaves in your fur.', 'Thank you, $NAME. She had kittens last spring, you know. Would you like one? She would like you to have one. She says so with her eyes.'] } ],
+    reward: { coins: 10, items: ['pet_cat'] } },
+
+  s_crystals: { name: 'Star Crystals', kind: 'side', giver: 'gilt', req: ['m6'], blurb: 'Collect star crystals from Starfall Garden, up in the sky.',
+    offer: ['Ah, a flyer! Or soon to be. Up on Starfall Garden, the sky island over the west of town, star crystals grow like flowers.', 'Bring me five, and I will make you something {opulent}. You will need something with wings, of course.'],
+    steps: [ { t: 'collect', text: 'Gather 5 star crystals on *Starfall Garden* (a sky island: you need to fly)', icons: ['💎', '💎', '💎', '💎', '💎'], color: '#a8e8ff', spots: [[-156, 58, 75.5], [-142, 70, 75.5], [-160, 72, 75.5], [-146, 56, 75.5], [-150, 66, 76.5]] },
+      { t: 'talk', who: 'gilt', text: 'Bring the crystals to *Mr. Gilt*', say: ['Exquisite. Look at the way they glisten! Every one is a tiny star that fell asleep.', 'As promised: a Sapphire Pendant, set by my own hands. Wear it well.'] } ],
+    reward: { coins: 30, items: ['n_sapphire'] } },
+
+  s_lighthouse: { name: 'Light the Lumen Light', kind: 'side', giver: 'keeper', req: ['m1'], blurb: 'The lighthouse on Lake Lumen needs a speller to wake its great lamp.',
+    offer: ['Ahoy! You made it across. Swim, boat or broom? Never mind, never mind. The Lumen Light has been dim for a week. The great lamp needs words, and my spelling is not what it was.', 'Eight good words, spelled right up there at the top, and every boat on the lake will find its way home again.'],
+    steps: [ { t: 'spell', at: [92, 196], r: 8, n: 8, text: 'Spell the great lamp awake at *the Lumen Light* (the lighthouse on the lake)', title: '🗼 The Lumen Light', scene: 'Eight words to wake the great lamp. Its beam will sweep the whole lake.' },
+      { t: 'talk', who: 'keeper', text: 'Talk to *Morrow* the lighthouse keeper', say: ['Look at that beam! All the way across the lake and halfway to the stars.', 'Thank you, young speller. Here: Lumens from the boat-folk. They chipped in.'] } ],
+    reward: { coins: 30 } },
+
+  s_race: { name: 'The Broom Trial', kind: 'side', giver: 'zephyr', req: ['m1'], blurb: 'Fly through the Broom Race Rings over Barnaby Meadows.',
+    offer: ['Hey hey! You look like a flyer. Every flyer in Spell Town has flown the Broom Trial: twelve glowing rings over Barnaby Meadows, and a clock ticking.', 'No broom yet? I will lend you my old one for the trial. Fly through all twelve rings, in order, before time runs out!'],
+    steps: [ { t: 'race', text: 'Fly through all the rings at *the Broom Race Rings* (east of town, over the meadows)' },
+      { t: 'talk', who: 'zephyr', text: 'Tell *Zephyr* your time', say: ['Ooh, not bad, not bad at all! You hugged those turns like a {starling}.', 'Keep the racing goggles. Come back any time to beat your record. The rings are always lit.'] } ],
+    reward: { coins: 30, items: ['t_racebroom'] } },
+
+  s_wren: { name: 'A Star-Clip Quill', kind: 'side', giver: 'wren', req: ['m1'], blurb: 'Wren, visiting from Quillmoor, lost something on the Observatory path.',
+    offer: [['wren', 'Oh! Hello! I’m Wren, and this is Ada. We’re visiting from Quillmoor. That’s a school. A spelling school. A magic spelling school.'], ['ada', 'She’s nervous because she lost her quill. Her favourite one, with the little star clip.'], ['wren', 'I think I dropped it on the path up to the Observatory. I was looking at the stars and not at my feet. Again.'], ['ada', 'She does that a lot.']],
+    steps: [ { t: 'collect', text: 'Find Wren’s star-clip quill on the *Observatory path* (north, up the hill)', icons: ['🪶'], color: '#ffe8a0', spots: [[4, -160]] },
+      { t: 'talk', who: 'wren', text: 'Give the quill back to *Wren*', say: [['wren', 'My quill! You found it! Thank you, thank you, thank you!'], ['ada', 'We should give them something. Wren. Give them something.'], ['wren', 'Oh! Right! Here, this is Quillmoor money, but I think it works here too. Lumens are Lumens.'], ['ada', 'It does not work the same here. But it is the thought that counts.']] } ],
+    reward: { coins: 20 } },
+
+  s_kite: { name: 'Kite on the Wind', kind: 'side', giver: 'juniper', req: ['m6'], blurb: 'Juniper’s kite blew all the way up to Lantern Isle.',
+    offer: ['You can FLY now? Okay, okay, okay. My dragon kite blew away. Not just away. UP. It’s stuck on Lantern Isle, way up there.', 'If you get it back, you can keep it! I’ll make another one. I make the best kites. My mum says so.'],
+    steps: [ { t: 'collect', text: 'Rescue Juniper’s kite from *Lantern Isle* (the sky island north-west of the square)', icons: ['🪁'], color: '#ff8a7a', spots: [[-80, -146, 66]] },
+      { t: 'talk', who: 'juniper', text: 'Give *Juniper* the good news', say: ['You got it! Is it okay? Is the tail okay? The tail is the most important part.', 'Keep it! Really! Use it from your bag and it’ll fly above you wherever you go.'] } ],
+    reward: { coins: 10, items: ['t_kite'] } },
+};
+export const ISLAND = isl;

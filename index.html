@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spell Town">
+<title>Spell Town</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@500;700&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/", "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3.6.1/lib/three-vrm.module.min.js" } }
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="loading"><div class="ld-title">Spell Town</div><div class="ld-msg">Lighting the candles...</div><div class="ld-bar"><i></i></div></div>
+
+<!-- HUD -->
+<div id="hud" class="hide">
+  <div id="hudTL">
+    <div id="place">Lantern Square</div>
+    <div id="objective"></div>
+  </div>
+  <div id="hudTR">
+    <div id="coins" title="Lumens"><span class="lumen"></span><b>0</b></div>
+    <div id="wordsDone" title="Words spelled"><span>✒</span><b>0</b><small>/4000</small></div>
+  </div>
+  <div id="hudBR">
+    <button class="hb" id="bMap" title="Map (M)"><span>🗺</span><small>Map</small></button>
+    <button class="hb" id="bBag" title="Bag (B)"><span>🎒</span><small>Bag</small></button>
+    <button class="hb" id="bQuests" title="Quests (Q)"><span>📜</span><small>Quests</small></button>
+    <button class="hb" id="bWords" title="Word Tracker (T)"><span>📖</span><small>Words</small></button>
+    <button class="hb" id="bMenu" title="Settings"><span>⚙</span><small>More</small></button>
+  </div>
+  <div id="hotbar"></div>
+  <div id="compass"><div id="compassArrow">➤</div><div id="compassText"></div></div>
+  <div id="prompt"></div>
+  <div id="flyPad"><button id="bUp">▲</button><button id="bDown">▼</button></div>
+  <button id="bJump" class="round">⤒</button>
+  <button id="bAct" class="round act">✦</button>
+  <div id="stick"><div id="knob"></div></div>
+  <div id="effects"></div>
+</div>
+
+<div id="toasts"></div>
+<div id="banner"></div>
+<div id="fade"></div>
+<div id="letterbox"><i></i><i></i></div>
+
+<!-- dialogue -->
+<div id="talk">
+  <div class="tk-name"></div>
+  <div class="tk-line"></div>
+  <div class="tk-choices"></div>
+  <div class="tk-more">▸</div>
+</div>
+
+<!-- spelling -->
+<div id="spell">
+  <div class="sp-card">
+    <div class="sp-head"><div class="sp-title"></div><div class="sp-progress"></div></div>
+    <div class="sp-scene"></div>
+    <div class="sp-peek"><div class="sp-word"></div><div class="sp-bar"><i></i></div><div class="sp-hint">Remember it!</div></div>
+    <div class="sp-entry"><div class="sp-typed"></div><div class="sp-reveal"></div></div>
+    <div class="sp-tools"><button class="sp-btn" data-a="hear">🔊 Hear it</button><button class="sp-btn" data-a="peek">👁 Peek again</button><button class="sp-btn" data-a="quit">Stop</button></div>
+    <div class="sp-kb"></div>
+  </div>
+</div>
+
+<!-- full-screen panels (shop, bag, map, quests, words, settings, job, creator) -->
+<div id="panel"><div class="pn-sheet"><button class="pn-x">✕</button><div class="pn-body"></div></div></div>
+
+<!-- duel HUD -->
+<div id="duel">
+  <div class="du-top">
+    <div class="du-side me"><div class="du-name"></div><div class="du-hp"><i></i></div><div class="du-tags"></div></div>
+    <div class="du-vs">⚔</div>
+    <div class="du-side foe"><div class="du-name"></div><div class="du-hp"><i></i></div><div class="du-tags"></div></div>
+  </div>
+  <div class="du-intent"></div>
+  <div class="du-spells"></div>
+</div>
+
+<!-- character creator -->
+<div id="creator">
+  <div class="cr-side">
+    <h1>Spell Town</h1>
+    <p class="cr-sub">Who is stepping off the Midnight Coach?</p>
+    <div class="cr-body"></div>
+    <button class="btn" id="crGo">Step into Spell Town</button>
+  </div>
+</div>
+
+<!-- title -->
+<div id="title" class="hide">
+  <div class="ti-card">
+    <div class="ti-sub">A town where every word is a little bit of magic</div>
+    <h1>Spell Town</h1>
+    <div class="ti-btns"></div>
+  </div>
+</div>
+
+<script type="module" src="js/main.js?v=3"></script>
+</body>
+</html>
