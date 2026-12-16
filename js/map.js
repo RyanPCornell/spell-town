@@ -31,16 +31,17 @@ function places(W) {
   return out;
 }
 
-export function openMap(W, P) {
+export function openMap(W, P, opt = {}) {
+  const portal = !!opt.portal;
   const pins = places(W), groups = [['Shops', p => p.kind === 'shop' || p.kind === 'both'], ['Places to work', p => !!JOBS[p.id]], ['Landmarks', p => p.kind === 'land' || p.kind === 'place' || p.kind === 'home'], ['Coach stops', p => p.kind === 'coach']];
-  const b = openPanel(`<h2>🗺 Spell Town</h2>
+  const b = openPanel(`<h2>${portal ? '🌀 Spell Portal <small class="ptl-sub">Tap any spot, or pick a place from the list</small>' : '🗺 Spell Town'}</h2>
     <div class="map2"><div class="mapc"><canvas></canvas>
       <div class="mapbtns"><button data-z="1.35" title="Zoom in">+</button><button data-z="0.74" title="Zoom out">−</button><button data-me title="Find me">◎</button></div>
       <div class="mapcard"></div></div>
       <div class="mapside"><input class="mapfind" placeholder="Find a place..." autocomplete="off" spellcheck="false">
         ${groups.map(([g, f]) => `<h4>${g}</h4>${pins.filter(f).sort((a, c) => a.name.localeCompare(c.name)).map(p => `<button class="mp" data-id="${p.id}"><span>${p.icon}</span>${p.name.replace(' coach stop', '')}</button>`).join('')}`).join('')}
       </div></div>
-    <div class="legend"><span><i style="background:#c8861e"></i>shops</span><span><i style="background:#2f6aa8"></i>work</span><span><i style="background:#7a4aa0"></i>both</span><span><b style="color:#d4a020">✦</b> your quest</span><span><b style="color:#c0302a">⚑</b> your marker</span><span>drag to move · pinch or scroll to zoom · tap a pin</span></div>`);
+    <div class="legend"><span><i style="background:#c8861e"></i>shops</span><span><i style="background:#2f6aa8"></i>work</span><span><i style="background:#7a4aa0"></i>both</span><span><b style="color:#d4a020">✦</b> your quest</span><span><b style="color:#c0302a">⚑</b> your marker</span><span>drag to move · pinch or scroll to zoom · tap a pin</span></div>`, { portal });
   const wrap = b.querySelector('.mapc'), cv = wrap.querySelector('canvas'), x = cv.getContext('2d'), card = wrap.querySelector('.mapcard');
   let Wd = 0, Hd = 0, dpr = 1, cx = P.pos.x, cz = P.pos.z, sc = 0, sel = null, dirty = true;
   const fit = () => { const r = wrap.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); Wd = r.width; Hd = r.height; cv.width = Wd * dpr; cv.height = Hd * dpr; if (!sc) sc = Math.min(Wd, Hd) / 150; dirty = true; };
@@ -118,6 +119,7 @@ export function openMap(W, P) {
     x.save(); x.translate(X, Z); x.rotate(Math.PI - P.yaw); x.beginPath(); x.moveTo(0, -14); x.lineTo(10, 11); x.lineTo(0, 5); x.lineTo(-10, 11); x.closePath(); x.fillStyle = '#c0302a'; x.fill(); x.strokeStyle = '#fff6e0'; x.lineWidth = 2; x.stroke(); x.restore();
     // compass rose and scale
     rose(x, Wd - 46, 50, 30); scale(x, sc, 18, Hd - 22);
+    if (portal) magic(x, Wd, Hd, sel && { X: sx(sel.x), Z: sz(sel.z) }, sx(P.pos.x), sz(P.pos.z));
     // a soft burnt edge
     const g = x.createRadialGradient(Wd / 2, Hd / 2, Math.min(Wd, Hd) * 0.42, Wd / 2, Hd / 2, Math.max(Wd, Hd) * 0.75); g.addColorStop(0, 'rgba(90,55,20,0)'); g.addColorStop(1, 'rgba(90,55,20,.38)'); x.fillStyle = g; x.fillRect(0, 0, Wd, Hd);
     draw.hits = hits;
@@ -127,6 +129,7 @@ export function openMap(W, P) {
   // the card for a chosen place
   function choose(p, center) {
     sel = p; dirty = true; if (!p) { card.classList.remove('on'); return; }
+    if (portal) return portalCard(p, center);
     if (center) { cx = p.x; cz = p.z; sc = Math.max(sc, Math.min(Wd, Hd) / 90); }
     const d = Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z)), sh = SHOPS[p.id];
     card.innerHTML = `<div class="mc-h"><span class="mc-i">${p.icon}</span><div><b>${p.name}</b><small>${p.sub}</small></div></div>
@@ -136,7 +139,17 @@ export function openMap(W, P) {
     card.querySelector('[data-go]').onclick = () => { G.flags.way = { x: p.x, z: p.z }; G.flags.wayName = p.name.replace(' coach stop', ' coach stop'); save(); closePanel(); toast(`The compass at the top now points to <b>${p.name}</b>. Follow the arrow!`, 4200); };
     card.querySelector('[data-x]').onclick = () => choose(null);
   }
-  b.querySelectorAll('.mp').forEach(el => el.onclick = () => choose(pins.find(p => p.id === el.dataset.id), true));
+  function portalCard(p, center) {
+    if (center) { cx = p.x; cz = p.z; sc = Math.max(sc, Math.min(Wd, Hd) / 90); }
+    const why = opt.check(p.x, p.z), n = opt.words(p.x, p.z), d = Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z));
+    card.innerHTML = `<div class="mc-h"><span class="mc-i">${p.pin ? p.icon : '🌀'}</span><div><b>${p.name}</b><small>${d} m from you</small></div></div>
+      ${why ? `<p>${why}</p>` : `<p>Spell <b>${n} words</b> to open a portal here.</p>`}
+      <div class="mc-b">${why ? '' : '<button class="btn" data-go>🌀 Open a portal</button>'}<button class="btn ghost" data-x>Pick again</button></div>`;
+    card.classList.add('on');
+    const go = card.querySelector('[data-go]'); if (go) go.onclick = () => opt.onPick({ x: p.x, z: p.z, name: p.name, pin: !!p.pin });
+    card.querySelector('[data-x]').onclick = () => choose(null);
+  }
+  b.querySelectorAll('.mp').forEach(el => el.onclick = () => { const p = pins.find(p => p.id === el.dataset.id); choose(portal ? { ...p, pin: true } : p, true); });
   const find = b.querySelector('.mapfind'); find.onkeydown = e => e.stopPropagation();
   find.oninput = () => { const q = find.value.trim().toLowerCase(); b.querySelectorAll('.mp').forEach(el => { el.style.display = !q || el.textContent.toLowerCase().includes(q) ? '' : 'none'; }); };
   b.querySelectorAll('.mapbtns [data-z]').forEach(el => el.onclick = () => { zoomAt(+el.dataset.z, Wd / 2, Hd / 2); });
@@ -152,6 +165,7 @@ export function openMap(W, P) {
   const up = e => { const was = pts.has(e.pointerId); pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!was || moved > 8 || pts.size) return;
     const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Z = e.clientY - r.top; let best = null, bd = 1e9;
     for (const [p, px, pz, pr] of draw.hits || []) { const d = Math.hypot(px - X, pz - Z); if (d < pr + 8 && d < bd) { bd = d; best = p; } }
+    if (portal) { if (best) best = { ...best, pin: true }; else { const wx = cx + (X - Wd / 2) / sc, wz = cz + (Z - Hd / 2) / sc; best = { id: 'spot', x: wx, z: wz, name: W.districtAt(wx, wz, 300) } } }
     choose(best, false); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = 0; });
   // keep drawing while the map is open (the pins and the quest star pulse)
@@ -169,4 +183,22 @@ function scale(x, sc, X, Z) {
   const m = [10, 20, 50, 100, 200].find(v => v * sc > 60) || 200, w = m * sc;
   x.fillStyle = 'rgba(239,225,191,.85)'; x.fillRect(X - 6, Z - 18, w + 12, 30); x.fillStyle = '#3a2a18'; x.fillRect(X, Z, w, 3); x.fillRect(X, Z - 4, 2, 7); x.fillRect(X + w - 2, Z - 4, 2, 7);
   x.font = 'italic 13px "EB Garamond", Georgia, serif'; x.textAlign = 'left'; x.fillText(`${m} m`, X, Z - 8);
+}
+
+// the portal map: a violet wash, twinkling stars, a swirl where you have chosen, and a dotted trail of light to it
+const STARS = Array.from({ length: 70 }, () => [Math.random(), Math.random(), Math.random() * 7, 0.6 + Math.random() * 1.6]);
+function magic(x, Wd, Hd, sel, mx, mz) {
+  const t = performance.now() / 1000;
+  x.save(); x.fillStyle = 'rgba(110,60,200,.10)'; x.fillRect(0, 0, Wd, Hd);
+  x.globalCompositeOperation = 'lighter';
+  for (const [u, v, ph, s] of STARS) { const a = Math.max(0, Math.sin(t * s + ph)); if (a < 0.05) continue; const X = u * Wd, Z = v * Hd, r = 2 + a * 4;
+    x.strokeStyle = `rgba(230,210,255,${a * 0.8})`; x.lineWidth = 1.3; x.beginPath(); x.moveTo(X - r, Z); x.lineTo(X + r, Z); x.moveTo(X, Z - r); x.lineTo(X, Z + r); x.stroke();
+    x.fillStyle = `rgba(255,255,255,${a})`; x.beginPath(); x.arc(X, Z, 1.2, 0, 7); x.fill(); }
+  x.globalCompositeOperation = 'source-over';
+  if (sel) {
+    x.setLineDash([2, 7]); x.lineDashOffset = -t * 30; x.strokeStyle = 'rgba(140,80,230,.85)'; x.lineWidth = 3; x.beginPath(); x.moveTo(mx, mz); x.lineTo(sel.X, sel.Z); x.stroke(); x.setLineDash([]);
+    for (let k = 0; k < 3; k++) { x.save(); x.translate(sel.X, sel.Z); x.rotate(t * (k % 2 ? -1.6 : 1.1) + k); x.beginPath(); x.arc(0, 0, 14 + k * 7, 0, Math.PI * 1.4); x.strokeStyle = ['#7a3ae0', '#b48cff', '#e8d0ff'][k]; x.lineWidth = 3 - k * 0.6; x.stroke(); x.restore(); }
+    const g = x.createRadialGradient(sel.X, sel.Z, 0, sel.X, sel.Z, 12); g.addColorStop(0, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(180,140,255,0)'); x.fillStyle = g; x.beginPath(); x.arc(sel.X, sel.Z, 12, 0, 7); x.fill();
+  }
+  x.restore();
 }

@@ -251,7 +251,7 @@ body:not(.touch) .sp-kb { display: none; }
 .mapcard { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(380px, 90%); padding: 12px 14px; border-radius: 14px; background: rgba(246,235,207,.97); color: #3a2a18; box-shadow: 0 0 0 1px #8a6a3a, 0 8px 24px #0006; display: none; font-family: 'EB Garamond', Georgia, serif; }
 .mapcard.on { display: block; }
 .mc-h { display: flex; gap: 10px; align-items: center; } .mc-i { font-size: 30px; } .mc-h b { display: block; font: 700 19px Cinzel, Georgia, serif; } .mc-h small { font-size: 15px; color: #6a4e30; }
-.mapcard p { margin: 6px 0; font-size: 16px; } .mc-d { font-size: 15px; color: #6a4e30; margin: 4px 0 8px; }
+.mapcard p { margin: 6px 0; font-size: 16px; color: #3a2a18; } .mc-d { font-size: 15px; color: #6a4e30; margin: 4px 0 8px; }
 .mc-b { display: flex; gap: 8px; } .mc-b .btn { font-size: 14px; padding: 10px 14px; } .mapcard .btn.ghost { color: #3a2a18; background: rgba(60,40,20,.08); box-shadow: 0 0 0 1px #8a6a3a inset; }
 .mapside { width: 230px; overflow-y: auto; padding-right: 4px; }
 .mapside h4 { margin: 12px 0 4px; font: 700 13px Cinzel, serif; letter-spacing: .08em; color: #f0cb72; }
@@ -268,3 +268,19 @@ body:not(.touch) .sp-kb { display: none; }
 #dpad [data-d="f"] { grid-column: 2; grid-row: 1; } #dpad [data-d="l"] { grid-column: 1; grid-row: 2; } #dpad [data-d="r"] { grid-column: 3; grid-row: 2; } #dpad [data-d="b"] { grid-column: 2; grid-row: 3; }
 body.touch.arrows #stick { display: none; } body.touch.arrows #dpad { display: grid; }
 body.spelling #dpad, body.paneled #dpad, body.cine #dpad { display: none !important; }
+
+/* the Spell Portal: its button and its shimmering map */
+.hb.portal { border-color: rgba(200,160,255,.7); background: radial-gradient(circle at 50% 40%, rgba(120,60,210,.75), rgba(16,10,32,.8)); box-shadow: 0 4px 14px rgba(0,0,0,.4), 0 0 14px rgba(170,120,255,.45); }
+.hb.portal span { display: inline-block; animation: ptlSpin 6s linear infinite; } .hb.portal small { color: #e0c8ff; }
+@keyframes ptlSpin { to { transform: rotate(360deg); } }
+#panel.portal .pn-sheet { background: linear-gradient(#2c1656, #120b22); border-color: rgba(200,160,255,.75); box-shadow: 0 20px 80px #000, 0 0 70px rgba(170,120,255,.4); }
+#panel.portal h2 { color: #e8d4ff; text-shadow: 0 0 14px rgba(180,130,255,.8); }
+.ptl-sub { display: block; font: italic 400 16px 'EB Garamond', Georgia, serif; color: #cdb8f0; text-shadow: none; letter-spacing: 0; margin-top: 2px; }
+#panel.portal .mapc { animation: ptlGlow 2.6s ease-in-out infinite; }
+#panel.portal .mapc::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; mix-blend-mode: screen;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,240,255,.30) 47%, rgba(190,150,255,.30) 52%, transparent 64%); background-size: 260% 100%; animation: ptlSheen 3.4s linear infinite; }
+#panel.portal .mapcard, #panel.portal .mapbtns { z-index: 2; }
+#panel.portal .mapcard { box-shadow: 0 0 0 2px #9a6ae0, 0 0 24px rgba(170,120,255,.7), 0 8px 24px #0006; }
+#panel.portal .legend { display: none; }
+@keyframes ptlGlow { 0%,100% { box-shadow: 0 0 0 2px #b89aff, 0 0 0 5px #3a1a6a, 0 0 22px 4px rgba(170,120,255,.45); } 50% { box-shadow: 0 0 0 2px #e8d4ff, 0 0 0 5px #4a2a8a, 0 0 40px 10px rgba(190,140,255,.75); } }
+@keyframes ptlSheen { from { background-position: 130% 0; } to { background-position: -130% 0; } }

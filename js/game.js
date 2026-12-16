@@ -23,6 +23,7 @@ import { initGiving, treeSpot, thankYou, theoJar } from './giving.js';
 import { initCauses } from './causes.js';
 import { initRooms, enterRoom, leaveRoom, roomSpots, hasRoom, IN as ROOM } from './interior.js';
 import { moveNPC, ensureNPC } from './npcs.js';
+import { initPortal, openPortal } from './portal.js';
 
 let E, W, P, GAMES;
 export async function start(e, w, p) {
@@ -34,6 +35,7 @@ export async function start(e, w, p) {
   initGiving(E, W, P, CHAT);
   initCauses(E, W, P, CHAT);
   initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut(), home: what => what === 'rest' ? rest() : home() });
+  initPortal(E, W, P); $('#bPortal').onclick = openPortal;
   $('#bMap').onclick = openMap; $('#bBag').onclick = openBag; $('#bQuests').onclick = Q.openLog; $('#bWords').onclick = openWords; $('#bMenu').onclick = openSettings;
   $('#prompt').onclick = () => act(); $('#bAct').addEventListener('pointerdown', e => { e.stopPropagation(); act(); });
   addEventListener('keydown', e => {
@@ -41,7 +43,7 @@ export async function start(e, w, p) {
     if (e.code === 'Escape' && panelOpen()) { closePanel(); return; }
     if (panelOpen()) return;
     if (e.code === 'KeyE' || e.code === 'Enter') act();
-    if (e.code === 'KeyM') openMap(); if (e.code === 'KeyB' || e.code === 'KeyI') openBag(); if (e.code === 'KeyQ') Q.openLog(); if (e.code === 'KeyT') openWords();
+    if (e.code === 'KeyM') openMap(); if (e.code === 'KeyB' || e.code === 'KeyI') openBag(); if (e.code === 'KeyQ') Q.openLog(); if (e.code === 'KeyT') openWords(); if (e.code === 'KeyP') openPortal();
     if (e.code === 'KeyR' && P.mount) { const id = P.dismount(); delete G.flags.loanBoat; toast(`You hop down from your ${plain(ITEMS[id].name)}.`); drawHotbar(); }
   });
   addEventListener('allspelled', () => { banner('All 4,000 words!', 'Every word of the District Bee, spelled. A new round begins!', '#ffd977', 6000); SFX.fanfare(); for (let i = 0; i < 20; i++) setTimeout(() => rocket(new THREE.Vector3(P.pos.x, P.pos.y, P.pos.z), 40, i), i * 300); });

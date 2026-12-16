@@ -34,7 +34,7 @@ export function setObjective(html) { $('#objective').innerHTML = html ? rich(htm
 // ---------------------------------------------------------------- the big panel (shops, bag, map...)
 let onClose = null;
 export function openPanel(html, o = {}) {
-  const p = $('#panel'); p.classList.toggle('side', !!o.side); p.classList.add('on'); $('.pn-body').innerHTML = html; $('.pn-body').scrollTop = 0; onClose = o.onClose || null;
+  const p = $('#panel'); p.classList.toggle('side', !!o.side); p.classList.toggle('portal', !!o.portal); p.classList.add('on'); $('.pn-body').innerHTML = html; $('.pn-body').scrollTop = 0; onClose = o.onClose || null;
   document.body.classList.add('paneled'); SFX.open(); return $('.pn-body');
 }
 export function closePanel() { const p = $('#panel'); if (!p.classList.contains('on')) return; p.classList.remove('on'); document.body.classList.remove('paneled'); SFX.close(); const f = onClose; onClose = null; f && f(); }
