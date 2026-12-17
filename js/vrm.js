@@ -83,7 +83,7 @@ export async function makeVRMPerson(url, o = {}) {
   if (o.texMax) { const done = new Set(), M = o.texMax;
     const shrink = t => { if (!t || !t.isTexture || done.has(t)) return; done.add(t); const im = t.image; if (!im || !(im.width > M)) return;
       const k = M / Math.max(im.width, im.height), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; if (im.close) im.close(); };
+      const cx = c.getContext('2d'); if (!cx) return; cx.drawImage(im, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; if (im.close) im.close(); };
     gltf.scene.traverse(m => { if (!m.material) return; for (const mat of [].concat(m.material)) { for (const k in mat) { const v = mat[k]; if (v && v.isTexture) shrink(v); } if (mat.uniforms) for (const u of Object.values(mat.uniforms)) if (u && u.value && u.value.isTexture) shrink(u.value); } }); }
   if (vrm.meta?.metaVersion === '0') VRMUtils.rotateVRM0(vrm);
   vrm.scene.traverse(m => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });

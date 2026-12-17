@@ -50,6 +50,6 @@ const title = $('#title'), btns = $('.ti-btns');
 if (hasSave()) btns.innerHTML = `<button class="btn" id="tContinue">Continue as ${G.name}</button><button class="btn ghost" id="tNew">New Speller</button>`;
 else btns.innerHTML = `<button class="btn" id="tNew">Begin</button>`;
 title.classList.remove('hide');
-const go = async isNew => { title.classList.add('gone'); await begin(isNew); };
+const go = async isNew => { title.classList.add('gone'); try { await begin(isNew); window.__started = true; } catch (e) { console.error(e); window.__crash && window.__crash('Spell Town could not start.', e); } };
 $('#tContinue') && ($('#tContinue').onclick = () => go(false));
 $('#tNew').onclick = async () => { if (hasSave() && !confirm('Start a brand-new speller? Your saved game will be erased.')) return; go(true); };

@@ -36,12 +36,14 @@ export function makeEngine(canvas) {
     else if (fps > 58 && pr < Math.min(devicePixelRatio, isTouch ? 1.5 : 2)) { pr = Math.min(pr + 0.25, 2); renderer.setPixelRatio(pr); resize(); }
     Q.fps = Math.round(fps); Q.pr = pr;
   }
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); window.__crash && window.__crash('The iPad ran out of graphics memory.', null); });
+  let bad = 0;
   const clock = new THREE.Clock();
   const updaters = new Set();
   function loop() {
     const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
     updaters.forEach(f => { try { f(dt, t); } catch (e) { if (!f.err) { f.err = 1; console.error(e); } } }); adapt(dt);
-    composer.render();
+    try { composer.render(); bad = 0; } catch (e) { if (++bad === 1) console.error(e); if (bad === 30 && window.__crash) window.__crash('Spell Town stopped drawing.', e); }
   }
   renderer.setAnimationLoop(loop);
   return { THREE, renderer, scene, camera, composer, bloom, Q, isTouch, onUpdate: f => updaters.add(f), offUpdate: f => updaters.delete(f) };

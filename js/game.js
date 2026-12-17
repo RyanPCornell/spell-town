@@ -35,7 +35,9 @@ export async function start(e, w, p) {
   initGiving(E, W, P, CHAT);
   initCauses(E, W, P, CHAT);
   initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut(), home: what => what === 'rest' ? rest() : home() });
-  initPortal(E, W, P); $('#bPortal').onclick = openPortal;
+  initPortal(E, W, P);
+  if (!$('#bPortal')) $('#bMap').insertAdjacentHTML('afterend', '<button class="hb portal" id="bPortal" title="Spell Portal (P)"><span>🌀</span><small>Portal</small></button>');   // an older page from the cache
+  $('#bPortal').onclick = openPortal;
   $('#bMap').onclick = openMap; $('#bBag').onclick = openBag; $('#bQuests').onclick = Q.openLog; $('#bWords').onclick = openWords; $('#bMenu').onclick = openSettings;
   $('#prompt').onclick = () => act(); $('#bAct').addEventListener('pointerdown', e => { e.stopPropagation(); act(); });
   addEventListener('keydown', e => {
