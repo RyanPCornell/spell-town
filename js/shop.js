@@ -60,7 +60,7 @@ export function openShop(shopId, onBuy) {
   const tabs = [...new Set(list.map(it => TYPE_TAB[it.type]))];
   let tab = tabs[0];
   const draw = () => {
-    const body = openPanel(`<div class="keeper"><div class="kn">${keeper ? keeper.short : ''}</div>${rich(S.hello)}</div><h2>${S.name}</h2>
+    const body = openPanel(`<div class="keeper"><div class="kn">${keeper ? keeper.short : ''}</div><div>${rich(S.hello)}</div></div><h2>${S.name}</h2>
       <div class="sub">You have <span class="lumen"></span><b>${G.coins}</b> Lumens. Each word you spell earns one.</div>
       ${tabs.length > 1 ? `<div class="tabs">${tabs.map(t => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${t}</button>`).join('')}</div>` : ''}
       <div class="grid">${list.filter(it => TYPE_TAB[it.type] === tab).map(it => card(it, 'shop')).join('')}</div>`);

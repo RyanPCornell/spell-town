@@ -25,7 +25,7 @@ function show() { typedEl.textContent = typed; }
 // underline the letters that went wrong, by lining the two words up
 function diff(want, got) { const w = norm(want), g = norm(got); let out = ''; for (let i = 0; i < want.length; i++) { const ch = want[i], bad = norm(ch) !== (g[i] || ''); out += bad ? `<u>${ch}</u>` : ch; } return out; }
 
-// spellRound({ n, title, scene, pay, art(i, ok), onWord(ok, entry, i), quit: true, stopOnMiss })
+// spellRound({ n, title, scene, pay, rate (Lumens a word), art(i, ok), onWord(ok, entry, i), quit: true, stopOnMiss })
 export async function spellRound(o) {
   S.active = true; card.classList.add('on'); document.body.classList.add('spelling'); music.duck(true);
   titleEl.innerHTML = rich(o.title || 'Spell!'); sceneEl.innerHTML = o.scene ? rich(o.scene) : '';
@@ -39,7 +39,7 @@ export async function spellRound(o) {
     progEl.children[i].classList.remove('cur');
     if (r === 'quit') { release(entry); res.quit = true; break; }
     progEl.children[i].classList.add(r ? 'ok' : 'no');
-    if (r) { res.right++; streak++; if (o.pay !== false) { addCoins(1); if (streak % 10 === 0) { addCoins(2); toast('Ten in a row! <b>+2</b> tip'); } } }
+    if (r) { res.right++; streak++; if (o.pay !== false) { const x = o.rate || 1; addCoins(x); if (streak % 10 === 0) { addCoins(2 * x); toast(`Ten in a row! <b>+${2 * x}</b> tip`); } } }
     else { res.missed++; streak = 0; }
     o.onWord && o.onWord(r, entry, i);
     if (o.stopOnMiss && !r) break;

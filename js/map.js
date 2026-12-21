@@ -6,9 +6,10 @@ import { openPanel, closePanel, toast } from './ui.js';
 import { SHOPS } from './items.js';
 import { JOBS } from './jobs.js';
 import * as Q from './quests.js';
+import { doubleId, minutesLeft } from './double.js';
 
 const PARKS = [[-26, -78, 12], [26, -80, 12], [-90, -32, 14], [90, -30, 14], [-86, 30, 12], [86, 30, 12], [26, 34, 8], [-26, 34, 8], [80, 90, 10], [-70, 92, 10]];
-const KIND = { shop: ['#c8861e', 'Shop'], job: ['#2f6aa8', 'Workplace · earn Lumens'], both: ['#7a4aa0', 'Shop and workplace'], home: ['#b8485e', 'Your home'], place: ['#3a7a5a', 'Place'], cottage: ['#3a7a5a', 'Place'], land: ['#6a5a48', 'Landmark'], coach: ['#8a5a2a', 'Lantern Coach stop · 3 Lumens a ride'] };
+const KIND = { shop: ['#c8861e', 'Shop'], job: ['#2f6aa8', 'Workplace · earn Lumens'], both: ['#7a4aa0', 'Shop and workplace'], home: ['#b8485e', 'Your home'], place: ['#3a7a5a', 'Place'], cottage: ['#3a7a5a', 'Place'], land: ['#6a5a48', 'Landmark'], coach: ['#8a5a2a', 'Lantern Coach stop · 2 Lumens a ride'] };
 const INK = '#3a2a18', PAPER = '#efe1bf';
 let paper = null;
 function paperPattern(x) {
@@ -25,6 +26,7 @@ function places(W) {
   const out = [];
   for (const id in W.places) { const p = W.places[id]; if (!p.icon) continue; const kind = p.kind === 'cottage' ? 'place' : (p.kind || 'place');
     let sub = KIND[kind] ? KIND[kind][1] : 'Place'; if (JOBS[id]) sub = `${kind === 'both' ? 'Shop and workplace' : 'Workplace'} · ${JOBS[id].job}`;
+    if (doubleId() === id) sub = `Paying double for ${minutesLeft()} more min!`;
     out.push({ id, name: p.name, icon: p.icon, x: p.x, z: p.z, kind, sub }); }
   for (const k in LANDMARKS) { const L = LANDMARKS[k]; if (L.icon || out.some(o => o.id === k)) continue; out.push({ id: k, name: L.name, icon: { clock: '🕰', hall: '🏛', fountain: '⛲', lighthouse: '🗼', hollow: '🌙', arena: '⚔', racecourse: '🧹' }[k] || '✦', x: L.x, z: L.z, kind: 'land', sub: 'Landmark' }); }
   COACH.forEach((c, i) => out.push({ id: 'coach' + i, name: c.name + ' coach stop', icon: '🚏', x: c.x, z: c.z, kind: 'coach', sub: KIND.coach[1], small: true }));
@@ -105,6 +107,7 @@ export function openMap(W, P, opt = {}) {
       x.fillStyle = (KIND[p.kind] || KIND.place)[0]; x.fill(); x.strokeStyle = on ? '#fff6c0' : '#2a1a0a'; x.lineWidth = on ? 3 : 1.2; x.stroke();
       x.beginPath(); x.arc(X, Z, r * 0.74, 0, 7); x.fillStyle = '#fbf3de'; x.fill();
       x.font = `${Math.round(r * 1.02)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`; x.fillStyle = '#000'; x.fillText(p.icon, X, Z + 1);
+      if (p.id === doubleId()) { x.beginPath(); x.arc(X + r * 0.95, Z - r * 0.85, r * 0.72, 0, 7); x.fillStyle = '#f0cb72'; x.fill(); x.strokeStyle = '#2a1a0a'; x.lineWidth = 1.4; x.stroke(); x.font = `700 ${Math.round(r * 0.8)}px Cinzel, Georgia, serif`; x.fillStyle = '#2a1a0a'; x.fillText('2×', X + r * 0.95, Z - r * 0.82); }
       boxes.push([X - r, Z - r, X + r, Z + r * 1.6]); hits.push([p, X, Z, r]); }
     const lab = (p, X, Z, r, force) => { x.font = `600 ${Math.round(Math.min(15, 10 + sc * 0.9))}px "EB Garamond", Georgia, serif`; const t = p.name.replace(' coach stop', ''), w = x.measureText(t).width, bx = [X - w / 2 - 3, Z + r * 1.6 + 1, X + w / 2 + 3, Z + r * 1.6 + 16];
       if (!force && boxes.some(q => bx[0] < q[2] && bx[2] > q[0] && bx[1] < q[3] && bx[3] > q[1])) return; boxes.push(bx); halo(t, X, (bx[1] + bx[3]) / 2, INK, 4); };

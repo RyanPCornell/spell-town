@@ -4,8 +4,10 @@
 // Words in {braces} are spelling-bee words: they show in their own colour wherever the text appears.
 
 const I = [];
-// Dec 2026: every shop price is about 20% lower than first listed (small prices to the nearest Lumen, bigger ones to the nearest 5)
-const cut = p => !p ? p : p < 20 ? Math.max(1, Math.round(p * 0.8)) : Math.round(p * 0.8 / 5) * 5;
+// The prices listed below are the first ones. Dec 2026: 20% off everything, then another 10% off that (always at least 1 Lumen less)
+const cut20 = p => p < 20 ? Math.max(1, Math.round(p * 0.8)) : Math.round(p * 0.8 / 5) * 5;
+const cut10 = p => p < 100 ? Math.max(1, Math.min(p - 1, Math.round(p * 0.9))) : Math.round(p * 0.9 / 5) * 5;
+const cut = p => !p ? p : cut10(cut20(p));
 const add = (shop, list) => list.forEach(([id, name, price, type, icon, desc, extra]) => I.push(Object.assign({ id, name, price: cut(price), type, icon, desc, shop }, extra || {})));
 
 // ---------------------------------------------------------------- food

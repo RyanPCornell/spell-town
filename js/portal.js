@@ -1,4 +1,4 @@
-// The Spell Portal: pick a spot on a shimmering map, spell 10 to 20 words (more for farther places), and a line of light
+// The Spell Portal: pick a spot on a shimmering map, spell 5 to 10 words (more for farther places), and a line of light
 // appears in front of you, spins and curls into a ring, and fills with a live view of where you are going. Walk in.
 import * as THREE from 'three';
 import { toast, banner, fade, wait, closePanel } from './ui.js';
@@ -14,8 +14,8 @@ const R = 1.25, Y0 = 1.45, N = 96;           // ring radius, ring centre height,
 
 export function initPortal(e, w, p) { E = e; W = w; P = p; E.onUpdate(tick); }
 
-// how many words a trip costs: 10 next door, 20 across the whole valley
-export const portalWords = (x, z) => Math.round(10 + 10 * THREE.MathUtils.clamp((Math.hypot(x - P.pos.x, z - P.pos.z) - 30) / 300, 0, 1));
+// how many words a trip costs: 5 next door, 10 across the whole valley
+export const portalWords = (x, z) => Math.round(5 + 5 * THREE.MathUtils.clamp((Math.hypot(x - P.pos.x, z - P.pos.z) - 30) / 300, 0, 1));
 
 // can a portal land here?
 export function portalCheck(x, z) {

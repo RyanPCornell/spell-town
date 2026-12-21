@@ -102,7 +102,7 @@ export const LANDMARKS = {
   racecourse: { name: 'Broom Race Rings', x: 150, z: 100 },
 };
 
-// Lantern Coach stops (fast travel, 3 Lumens a ride)
+// Lantern Coach stops (fast travel, 2 Lumens a ride)
 export const COACH = [
   { name: 'Lantern Square', x: 8, z: 22 }, { name: 'Market Row', x: 100, z: 8 }, { name: 'Hatter’s End', x: -100, z: 8 },
   { name: 'The Harbor', x: 20, z: 84 }, { name: 'Observatory Hill', x: 10, z: -190 }, { name: 'Barnaby Meadows', x: 142, z: 22 },

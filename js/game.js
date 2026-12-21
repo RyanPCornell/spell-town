@@ -24,6 +24,7 @@ import { initCauses } from './causes.js';
 import { initRooms, enterRoom, leaveRoom, roomSpots, hasRoom, IN as ROOM } from './interior.js';
 import { moveNPC, ensureNPC } from './npcs.js';
 import { initPortal, openPortal } from './portal.js';
+import { initDouble, doubleId } from './double.js';
 
 let E, W, P, GAMES;
 export async function start(e, w, p) {
@@ -36,6 +37,7 @@ export async function start(e, w, p) {
   initCauses(E, W, P, CHAT);
   initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut(), home: what => what === 'rest' ? rest() : home() });
   initPortal(E, W, P);
+  initDouble(W, P);
   if (!$('#bPortal')) $('#bMap').insertAdjacentHTML('afterend', '<button class="hb portal" id="bPortal" title="Spell Portal (P)"><span>🌀</span><small>Portal</small></button>');   // an older page from the cache
   $('#bPortal').onclick = openPortal;
   $('#bMap').onclick = openMap; $('#bBag').onclick = openBag; $('#bQuests').onclick = Q.openLog; $('#bWords').onclick = openWords; $('#bMenu').onclick = openSettings;
@@ -131,12 +133,12 @@ async function job(id) { if (!JOBS[id]) { toast('Closed for the night.'); return
 
 // ---------------------------------------------------------------- talking to people
 const CHAT = {
-  mayor: ['Spell Town has stood on this hill for three hundred years, and every year it gets a little bit brighter.', 'If you ever feel lost, find the Lexicon Fountain. Every street in town leads back to it, sooner or later.', 'Have you tried the Lantern Coach? Three Lumens and it takes you anywhere. The horses are made of moonlight. Do not ask.'],
+  mayor: ['Spell Town has stood on this hill for three hundred years, and every year it gets a little bit brighter.', 'If you ever feel lost, find the Lexicon Fountain. Every street in town leads back to it, sooner or later.', 'Have you tried the Lantern Coach? Two Lumens and it takes you anywhere. The horses are made of moonlight. Do not ask.'],
   wick: ['A lantern lit with a good word can burn for a hundred years. A lantern lit with a sloppy one? A week, if you are lucky.', 'The Guild always needs lamplighters. Step inside any time and work a shift.'],
   quill: ['Nothing to report. Well. A goose stole a hat on Market Row. I am treating it as a {heist}.', 'Keep your wits about you, $NAME. And your Lumens in your pocket.'],
   pip: ['Extra, extra! Read all about it! Actually, can you read it to me? I only know the headlines.', 'Did you know the Gargoyle on the bridge plays word games? He cheats. Don’t tell him I said.'],
   marigold: ['Flour on my nose? There is always flour on my nose. It is how you know I am working.', 'Try the Chocolate Babka. Twisted, marbled, and it makes you run like the wind.'],
-  sugarplum: ['Every sweet in this shop does something. The Shrinking Sherbet is very popular with cats.', 'Rainbow Lolly! Five Lumens! Leaves a rainbow behind you! Absolutely no refunds on rainbows!'],
+  sugarplum: ['Every sweet in this shop does something. The Shrinking Sherbet is very popular with cats.', 'Rainbow Lolly! Three Lumens! Leaves a rainbow behind you! Absolutely no refunds on rainbows!'],
   tibby: ['A pot of tea is just a {melody} you can drink.', 'Sit, dear. You look like you have walked a long way. Everybody here has.'],
   ladle: ['Soup. Stew. More soup. You want something hot? It is all hot.', 'Secret ingredient? It is love. And a great deal of pepper.'],
   velour: ['That outfit is... a beginning. Let us make it a {sonnet}.', 'Colour is a language, darling. Speak it loudly.'],
@@ -225,13 +227,13 @@ function hall() {
   openPanel(`<h2>🏛 Spell Town Hall</h2><div class="sub">Marble floors, a hundred candles, and the Great Register in its glass case.</div>
     <h3>The Great Register</h3><p>${rich(`Your name is written on page 214 in beautiful ink: *${G.name}*, speller.`)}${G.flags.hero ? rich(' Beside it, in gold: *Hero of Spell Town.*') : ''}</p>
     <h3>The Notice Board</h3>${av.length ? av.map(id => `<div class="quest"><div class="qt">✦ ${QUESTS[id].name}</div><div class="qs">See <b>${NPCS[QUESTS[id].giver].short}</b>. ${rich(QUESTS[id].blurb)}</div></div>`).join('') : '<p class="sub">Nothing pinned up right now. Keep exploring!</p>'}
-    <h3>Work in Spell Town</h3><div class="words">${Object.entries(JOBS).map(([k, j]) => `<span class="w got">${j.icon} ${j.name} · ${j.job} · ${rankOf(G.stats.shifts[k] || 0)}</span>`).join('')}</div>`);
+    <h3>Work in Spell Town</h3><div class="words">${Object.entries(JOBS).map(([k, j]) => `<span class="w got">${j.icon} ${j.name} · ${j.job} · ${rankOf(G.stats.shifts[k] || 0)}${doubleId() === k ? ' · <b>paying double!</b>' : ''}</span>`).join('')}</div>`);
 }
 async function coach(d) {
-  const b = openPanel(`<h2>🚏 The Lantern Coach</h2><div class="sub">Pulled by horses made of moonlight. <b>3 Lumens</b> a ride, anywhere in Spell Town.</div>
-    <div class="grid">${COACH.map((c, i) => `<div class="item ${i === d.stop ? 'owned' : ''}" data-i="${i}"><div class="ic">🐴</div><div class="nm">${c.name}</div><div class="ds">${i === d.stop ? 'You are here' : 'Ride there'}</div><div class="pr"><span class="lumen"></span>3</div></div>`).join('')}</div>`);
-  b.querySelectorAll('.item').forEach(e => e.onclick = async () => { const i = +e.dataset.i; if (i === d.stop) return; if (G.coins < 3) { SFX.wrong(); toast('You need 3 Lumens for the coach. Spell some words first!'); return; }
-    closePanel(); addCoins(-3); SFX.neigh(); await fade(true); const c = COACH[i]; P.place(c.x - 1.5, c.z + 2.5, 0); await wait(400); await fade(false); toast(`The Lantern Coach drops you at <b>${c.name}</b>.`); });
+  const b = openPanel(`<h2>🚏 The Lantern Coach</h2><div class="sub">Pulled by horses made of moonlight. <b>2 Lumens</b> a ride, anywhere in Spell Town.</div>
+    <div class="grid">${COACH.map((c, i) => `<div class="item ${i === d.stop ? 'owned' : ''}" data-i="${i}"><div class="ic">🐴</div><div class="nm">${c.name}</div><div class="ds">${i === d.stop ? 'You are here' : 'Ride there'}</div><div class="pr"><span class="lumen"></span>2</div></div>`).join('')}</div>`);
+  b.querySelectorAll('.item').forEach(e => e.onclick = async () => { const i = +e.dataset.i; if (i === d.stop) return; if (G.coins < 2) { SFX.wrong(); toast('You need 2 Lumens for the coach. Spell some words first!'); return; }
+    closePanel(); addCoins(-2); SFX.neigh(); await fade(true); const c = COACH[i]; P.place(c.x - 1.5, c.z + 2.5, 0); await wait(400); await fade(false); toast(`The Lantern Coach drops you at <b>${c.name}</b>.`); });
 }
 async function boathouse() {
   if (owns('t_boat')) { toast('You already have a Rowing Boat! Ride it from your bag when you are by the water.'); return; }
