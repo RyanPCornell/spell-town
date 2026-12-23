@@ -1,7 +1,7 @@
 // The Spell Portal: pick a spot on a shimmering map, spell 5 to 10 words (more for farther places), and a line of light
 // appears in front of you, spins and curls into a ring, and fills with a live view of where you are going. Walk in.
 import * as THREE from 'three';
-import { toast, banner, fade, wait, closePanel } from './ui.js';
+import { toast, banner, fade, wait, ask, closePanel } from './ui.js';
 import { SFX } from './audio.js';
 import { spellRound, S as SPELL } from './spell.js';
 import { openMap } from './map.js';
@@ -18,7 +18,8 @@ export function initPortal(e, w, p) { E = e; W = w; P = p; E.onUpdate(tick); }
 export const portalWords = (x, z) => Math.round(5 + 5 * THREE.MathUtils.clamp((Math.hypot(x - P.pos.x, z - P.pos.z) - 30) / 300, 0, 1));
 
 // can a portal land here?
-export function portalCheck(x, z) {
+export function portalCheck(x, z, dest) {
+  if (dest) return Math.hypot(x - P.pos.x, z - P.pos.z) < 15 ? 'You are already there! It is just a few steps away.' : null;   // a quest spot: we always know a safe place to land
   if (Math.hypot(x, z) > 395) return 'The mountains are too steep there. Pick a spot closer to town.';
   const g = W.groundAt(x, z, 300), wa = W.waterAt(x, z);
   if (wa !== null && g < wa) return 'That spot is under water! Pick dry land, a bridge or the pier.';
@@ -26,12 +27,23 @@ export function portalCheck(x, z) {
   return null;
 }
 
-export function openPortal() {
-  if (busy || SPELL.active || P.locked || document.body.classList.contains('cine')) return;
-  if (ROOM.room) { toast('Portals only open outdoors. Step outside first!'); return; }
-  if (P.flying) { toast('Land first, then open a portal. (C or ▼ to land.)'); return; }
-  if (P.mountDef && P.mountDef.water) { toast('Hop out of the boat first (R), then open a portal.'); return; }
-  openMap(W, P, { portal: true, words: portalWords, check: portalCheck, onPick: d => go(d) });
+function canOpen() {
+  if (busy || SPELL.active || P.locked || document.body.classList.contains('cine')) return false;
+  if (ROOM.room) { toast('Portals only open outdoors. Step outside first!'); return false; }
+  if (P.flying) { toast('Land first, then open a portal. (C or ▼ to land.)'); return false; }
+  if (P.mountDef && P.mountDef.water) { toast('Hop out of the boat first (R), then open a portal.'); return false; }
+  return true;
+}
+export function openPortal() { if (canOpen()) openMap(W, P, { portal: true, words: portalWords, check: portalCheck, onPick: d => go(d) }); }
+
+// straight to a known place (a quest step, a person, a shop): no map, just say yes and spell.
+// dest: { x, z, name, pin (a door), near (how far off to stand), face (which way they are looking), ground (not the sky island above) }
+export const FAR = 40;                      // nearer than this, walking is quicker
+export const tripWords = d => d && Math.hypot(d.x - P.pos.x, d.z - P.pos.z) > FAR ? portalWords(d.x, d.z) : 0;
+export async function openPortalTo(dest) {
+  if (!canOpen()) return; const n = portalWords(dest.x, dest.z), why = portalCheck(dest.x, dest.z, dest); if (why) { toast(why); return; }
+  const c = await ask(`🌀 ${dest.name}`, `${Math.round(Math.hypot(dest.x - P.pos.x, dest.z - P.pos.z))} m away. Spell *${n} words* to open a portal there.`, ['🌀 Open a portal', 'Not now']);
+  if (c === 0 && canOpen()) await go(dest);
 }
 
 async function go(dest) {
@@ -43,7 +55,8 @@ async function go(dest) {
 }
 
 // ---------------------------------------------------------------- where you come out
-function free(x, z, r) { const v = { x, z }; W.collide(v, r, W.groundAt(x, z, 300)); return Math.hypot(v.x - x, v.z - z) < 0.02; }
+const lv = d => d.ground ? 50 : 300;         // look for the ground from here: 50 is under the sky islands
+function free(x, z, r, y = 300) { const v = { x, z }; W.collide(v, r, W.groundAt(x, z, y)); return Math.hypot(v.x - x, v.z - z) < 0.02; }
 function nearestWall(x, z) {
   let best = null, bd = 1e9;
   for (const b of W.blockers) { if (b.hw > 40 || Math.abs(b.x - x) > 30 || Math.abs(b.z - z) > 30) continue;
@@ -53,21 +66,30 @@ function nearestWall(x, z) {
   return best;
 }
 function arrival(dest) {
-  const travel = Math.atan2(dest.x - P.pos.x, dest.z - P.pos.z);
-  if (!dest.pin) for (const I of ISLANDS) if (Math.hypot(dest.x - I.x, dest.z - I.z) < I.r + 4) {   // a sky island: near its edge, looking in at it
+  const travel = Math.atan2(dest.x - P.pos.x, dest.z - P.pos.z), Y = lv(dest);
+  if (wet(dest.x, dest.z, Y)) {                           // something in the water: the nearest steps, or the pier, or the lighthouse rock
+    const spots = W.waterAt(dest.x, dest.z) > -0.7 ? [{ x: 0, z: 122, yaw: 0 }, { x: 97, z: 189, yaw: 0 }] : W.canalSteps;
+    const s = spots.reduce((a, b) => Math.hypot(b.x - dest.x, b.z - dest.z) < Math.hypot(a.x - dest.x, a.z - dest.z) ? b : a); return { x: s.x, z: s.z, yaw: s.yaw };
+  }
+  if (dest.near) {                                        // a person or a thing: stand a little way off, in front of them if we know which way that is
+    const f = dest.face ?? travel + Math.PI, y0 = W.groundAt(dest.x, dest.z, Y);
+    for (const k of [1, 1.35, 1.8, 2.4, 3.3]) for (let a = 0; a < 12; a++) { const t = f + (a % 2 ? 1 : -1) * Math.ceil(a / 2) * Math.PI / 6, r = dest.near * k, x = dest.x + Math.sin(t) * r, z = dest.z + Math.cos(t) * r;
+      if (free(x, z, 0.6, Y) && !wet(x, z, Y) && Math.abs(W.groundAt(x, z, Y) - y0) < 2.2) return { x, z, yaw: Math.atan2(dest.x - x, dest.z - z) }; }
+  }
+  if (!dest.pin && !dest.ground) for (const I of ISLANDS) if (Math.hypot(dest.x - I.x, dest.z - I.z) < I.r + 4) {   // a sky island: near its edge, looking in at it
     const a = Math.atan2(P.pos.x - I.x, P.pos.z - I.z);
     for (let k = 0; k < 12; k++) for (const s of [1, -1]) { const t = a + s * k * 0.26, x = I.x + Math.sin(t) * I.r * 0.68, z = I.z + Math.cos(t) * I.r * 0.68; if (free(x, z, 0.8)) return { x, z, yaw: Math.atan2(I.x - x, I.z - z) }; }
   }
   const w = dest.pin ? nearestWall(dest.x, dest.z) : null;
   if (w && w.d < 7) {                                     // a building: stand a few steps out from its door, facing it
     let ax = dest.x - w.x, az = dest.z - w.z; const l = Math.hypot(ax, az) || 1; ax /= l; az /= l;
-    for (const k of [2.6, 3.4, 4.4, 1.8]) { const x = dest.x + ax * k, z = dest.z + az * k; if (free(x, z, 0.45) && !wet(x, z)) return { x, z, yaw: Math.atan2(-ax, -az) }; }
+    for (const k of [2.6, 3.4, 4.4, 1.8]) { const x = dest.x + ax * k, z = dest.z + az * k; if (free(x, z, 0.45, Y) && !wet(x, z, Y)) return { x, z, yaw: Math.atan2(-ax, -az) }; }
   }
   for (let r = 0; r <= 8; r += 1.5) for (let a = 0; a < 12; a++) { const t = travel + a * Math.PI / 6, x = dest.x + Math.sin(t) * r, z = dest.z + Math.cos(t) * r;
-    if (free(x, z, 1.2) && !wet(x, z)) return { x, z, yaw: r ? Math.atan2(dest.x - x, dest.z - z) : travel }; if (!r) break; }
+    if (free(x, z, 1.2, Y) && !wet(x, z, Y)) return { x, z, yaw: r ? Math.atan2(dest.x - x, dest.z - z) : travel }; if (!r) break; }
   return { x: dest.x, z: dest.z, yaw: travel };
 }
-const wet = (x, z) => { const wa = W.waterAt(x, z); return wa !== null && W.groundAt(x, z, 300) < wa; };
+const wet = (x, z, y = 300) => { const wa = W.waterAt(x, z); return wa !== null && W.groundAt(x, z, y) < wa; };
 
 // ---------------------------------------------------------------- the portal itself
 const DISK_VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
@@ -101,7 +123,7 @@ async function openAt(dest) {
   for (const a of [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, Math.PI]) { const t = P.yaw + a; px = P.pos.x + Math.sin(t) * 3.2; pz = P.pos.z + Math.cos(t) * 3.2;
     if (free(px, pz, 1.3) && !wet(px, pz) && Math.abs(W.groundAt(px, pz, P.pos.y + 1) - P.pos.y) < 0.8) { ok = true; break; } }
   if (!ok) { px = P.pos.x + Math.sin(P.yaw) * 3.2; pz = P.pos.z + Math.cos(P.yaw) * 3.2; }
-  const gy = W.groundAt(px, pz, P.pos.y + 1);
+  const gy = P.swim ? P.pos.y + 0.2 : W.groundAt(px, pz, P.pos.y + 1);   // swimming: it opens right on the water
   P.locked = true; P.yaw = Math.atan2(px - P.pos.x, pz - P.pos.z); P.cam.yaw = P.yaw + Math.PI; P.cam.pitch = 0.18; P.cam.manual = 0;
 
   const g = new THREE.Group(); g.position.set(px, gy, pz); g.rotation.y = Math.atan2(P.pos.x - px, P.pos.z - pz); E.scene.add(g);
@@ -117,7 +139,7 @@ async function openAt(dest) {
   const seeds = Array.from({ length: SP }, () => [Math.random() * 7, 0.3 + Math.random() * 0.9, Math.random()]);
   const lamp = new Lamp('#b48cff', 0, 9, 1.6); lamp.position.set(0, Y0, 0.6); g.add(lamp);
   // the camera that looks out of the far side
-  const cam = new THREE.PerspectiveCamera(72, 1, 0.3, 700), ay = W.groundAt(arr.x, arr.z, 300), fx = Math.sin(arr.yaw), fz = Math.cos(arr.yaw);
+  const cam = new THREE.PerspectiveCamera(72, 1, 0.3, 700), ay = W.groundAt(arr.x, arr.z, lv(dest)), fx = Math.sin(arr.yaw), fz = Math.cos(arr.yaw);
   cam.position.set(arr.x - fx * 4.5, ay + 2.6, arr.z - fz * 4.5); cam.lookAt(arr.x + fx * 10, ay + 3.2, arr.z + fz * 10);
 
   cur = { g, core, glow, disk, sparks, seeds, lamp, rt, cam, arr, dest, t: 0, phase: 0, life: 0, frame: 0, ready: false };
@@ -156,7 +178,7 @@ async function enter(c) {
   c.entering = true; P.locked = true; SFX.whoosh(); SFX.cast(9);
   await fade(true);
   shut(c, true); const a = c.arr;
-  P.place(a.x, a.z, a.yaw); P.cam.pitch = 0.3; P.cam.manual = 0;
+  P.place(a.x, a.z, a.yaw, lv(c.dest)); P.cam.pitch = 0.3; P.cam.manual = 0;
   await wait(500); await fade(false);
   const at = new THREE.Vector3(P.pos.x, P.pos.y + 1.2, P.pos.z);
   burst(at, ['#e8d0ff', '#b48cff', '#ffffff', '#ffd977'], 50, 4, 1.0, 0.3, 1); flash(at, '#c8a0ff', 30, 0.6); SFX.heal();
@@ -171,4 +193,5 @@ function shut(c, quiet) {
   c.disk.geometry.dispose(); c.disk.material.dispose(); c.sparks.geometry.dispose(); c.sparks.material.dispose(); c.rt.dispose();
 }
 export const _portal = () => cur;   // for tests
+export const _arrival = d => arrival(d);
 export const _openAt = d => openAt(d);   // for tests

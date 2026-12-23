@@ -7,9 +7,11 @@ import { SHOPS } from './items.js';
 import { JOBS } from './jobs.js';
 import * as Q from './quests.js';
 import { doubleId, minutesLeft } from './double.js';
+import * as PT from './portal.js';
 
 const PARKS = [[-26, -78, 12], [26, -80, 12], [-90, -32, 14], [90, -30, 14], [-86, 30, 12], [86, 30, 12], [26, 34, 8], [-26, 34, 8], [80, 90, 10], [-70, 92, 10]];
 const KIND = { shop: ['#c8861e', 'Shop'], job: ['#2f6aa8', 'Workplace · earn Lumens'], both: ['#7a4aa0', 'Shop and workplace'], home: ['#b8485e', 'Your home'], place: ['#3a7a5a', 'Place'], cottage: ['#3a7a5a', 'Place'], land: ['#6a5a48', 'Landmark'], coach: ['#8a5a2a', 'Lantern Coach stop · 2 Lumens a ride'] };
+KIND.quest = ['#d49a14', 'Your quest'];
 const INK = '#3a2a18', PAPER = '#efe1bf';
 let paper = null;
 function paperPattern(x) {
@@ -33,15 +35,18 @@ function places(W) {
   return out;
 }
 
+// where each of your quests wants you next
+const questPins = () => Q.active().flatMap(id => { const s = Q.stopsOf ? Q.stopsOf(id) : []; return s.slice(0, 1).map(d => ({ id: 'q_' + id, name: d.name, icon: '✦', x: d.x, z: d.z, kind: 'quest', sub: Q.questName(id), dest: d })); });
+
 export function openMap(W, P, opt = {}) {
   const portal = !!opt.portal;
-  const pins = places(W), groups = [['Shops', p => p.kind === 'shop' || p.kind === 'both'], ['Places to work', p => !!JOBS[p.id]], ['Landmarks', p => p.kind === 'land' || p.kind === 'place' || p.kind === 'home'], ['Coach stops', p => p.kind === 'coach']];
+  const pins = [...places(W).map(p => ({ ...p, dest: { pin: true, ground: true } })), ...questPins()], groups = [['✦ Your quests', p => p.kind === 'quest'], ['Shops', p => p.kind === 'shop' || p.kind === 'both'], ['Places to work', p => !!JOBS[p.id]], ['Landmarks', p => p.kind === 'land' || p.kind === 'place' || p.kind === 'home'], ['Coach stops', p => p.kind === 'coach']];
   const b = openPanel(`<h2>${portal ? '🌀 Spell Portal <small class="ptl-sub">Tap any spot, or pick a place from the list</small>' : '🗺 Spell Town'}</h2>
     <div class="map2"><div class="mapc"><canvas></canvas>
       <div class="mapbtns"><button data-z="1.35" title="Zoom in">+</button><button data-z="0.74" title="Zoom out">−</button><button data-me title="Find me">◎</button></div>
       <div class="mapcard"></div></div>
       <div class="mapside"><input class="mapfind" placeholder="Find a place..." autocomplete="off" spellcheck="false">
-        ${groups.map(([g, f]) => `<h4>${g}</h4>${pins.filter(f).sort((a, c) => a.name.localeCompare(c.name)).map(p => `<button class="mp" data-id="${p.id}"><span>${p.icon}</span>${p.name.replace(' coach stop', '')}</button>`).join('')}`).join('')}
+        ${groups.filter(([, f]) => pins.some(f)).map(([g, f]) => `<h4>${g}</h4>${pins.filter(f).sort((a, c) => a.kind === 'quest' ? 0 : a.name.localeCompare(c.name)).map(p => `<button class="mp" data-id="${p.id}"><span>${p.icon}</span>${p.name.replace(' coach stop', '')}${p.kind === 'quest' ? `<small>${p.sub}</small>` : ''}</button>`).join('')}`).join('')}
       </div></div>
     <div class="legend"><span><i style="background:#c8861e"></i>shops</span><span><i style="background:#2f6aa8"></i>work</span><span><i style="background:#7a4aa0"></i>both</span><span><b style="color:#d4a020">✦</b> your quest</span><span><b style="color:#c0302a">⚑</b> your marker</span><span>drag to move · pinch or scroll to zoom · tap a pin</span></div>`, { portal });
   const wrap = b.querySelector('.mapc'), cv = wrap.querySelector('canvas'), x = cv.getContext('2d'), card = wrap.querySelector('.mapcard');
@@ -127,7 +132,7 @@ export function openMap(W, P, opt = {}) {
     const g = x.createRadialGradient(Wd / 2, Hd / 2, Math.min(Wd, Hd) * 0.42, Wd / 2, Hd / 2, Math.max(Wd, Hd) * 0.75); g.addColorStop(0, 'rgba(90,55,20,0)'); g.addColorStop(1, 'rgba(90,55,20,.38)'); x.fillStyle = g; x.fillRect(0, 0, Wd, Hd);
     draw.hits = hits;
   }
-  const rank = p => p === sel ? 0 : p.kind === 'land' ? 1 : p.kind === 'coach' ? 4 : JOBS[p.id] ? 2 : 3;
+  const rank = p => p === sel || p.kind === 'quest' ? 0 : p.kind === 'land' ? 1 : p.kind === 'coach' ? 4 : JOBS[p.id] ? 2 : 3;
 
   // the card for a chosen place
   function choose(p, center) {
@@ -137,22 +142,23 @@ export function openMap(W, P, opt = {}) {
     const d = Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z)), sh = SHOPS[p.id];
     card.innerHTML = `<div class="mc-h"><span class="mc-i">${p.icon}</span><div><b>${p.name}</b><small>${p.sub}</small></div></div>
       ${sh && sh.blurb ? `<p>${sh.blurb}</p>` : ''}<div class="mc-d">${d} m from you</div>
-      <div class="mc-b"><button class="btn" data-go>⚑ Show me the way</button><button class="btn ghost" data-x>Close</button></div>`;
+      <div class="mc-b"><button class="btn" data-go>⚑ Show me the way</button>${PT.tripWords && PT.tripWords(p) ? `<button class="btn ptlbtn" data-ptl>🌀 Portal · ${PT.tripWords(p)} words</button>` : ''}<button class="btn ghost" data-x>Close</button></div>`;
     card.classList.add('on');
     card.querySelector('[data-go]').onclick = () => { G.flags.way = { x: p.x, z: p.z }; G.flags.wayName = p.name.replace(' coach stop', ' coach stop'); save(); closePanel(); toast(`The compass at the top now points to <b>${p.name}</b>. Follow the arrow!`, 4200); };
+    const pb = card.querySelector('[data-ptl]'); if (pb) pb.onclick = () => { closePanel(); PT.openPortalTo({ ...p.dest, x: p.x, z: p.z, name: p.name }); };
     card.querySelector('[data-x]').onclick = () => choose(null);
   }
   function portalCard(p, center) {
     if (center) { cx = p.x; cz = p.z; sc = Math.max(sc, Math.min(Wd, Hd) / 90); }
-    const why = opt.check(p.x, p.z), n = opt.words(p.x, p.z), d = Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z));
-    card.innerHTML = `<div class="mc-h"><span class="mc-i">${p.pin ? p.icon : '🌀'}</span><div><b>${p.name}</b><small>${d} m from you</small></div></div>
+    const why = opt.check(p.x, p.z, p.kind === 'quest' && p.dest), n = opt.words(p.x, p.z), d = Math.round(Math.hypot(p.x - P.pos.x, p.z - P.pos.z));
+    card.innerHTML = `<div class="mc-h"><span class="mc-i">${p.icon || '🌀'}</span><div><b>${p.name}</b><small>${d} m from you</small></div></div>
       ${why ? `<p>${why}</p>` : `<p>Spell <b>${n} words</b> to open a portal here.</p>`}
       <div class="mc-b">${why ? '' : '<button class="btn" data-go>🌀 Open a portal</button>'}<button class="btn ghost" data-x>Pick again</button></div>`;
     card.classList.add('on');
-    const go = card.querySelector('[data-go]'); if (go) go.onclick = () => opt.onPick({ x: p.x, z: p.z, name: p.name, pin: !!p.pin });
+    const go = card.querySelector('[data-go]'); if (go) go.onclick = () => opt.onPick({ ...p.dest, x: p.x, z: p.z, name: p.name });
     card.querySelector('[data-x]').onclick = () => choose(null);
   }
-  b.querySelectorAll('.mp').forEach(el => el.onclick = () => { const p = pins.find(p => p.id === el.dataset.id); choose(portal ? { ...p, pin: true } : p, true); });
+  b.querySelectorAll('.mp').forEach(el => el.onclick = () => { const p = pins.find(p => p.id === el.dataset.id); choose(p, true); });
   const find = b.querySelector('.mapfind'); find.onkeydown = e => e.stopPropagation();
   find.oninput = () => { const q = find.value.trim().toLowerCase(); b.querySelectorAll('.mp').forEach(el => { el.style.display = !q || el.textContent.toLowerCase().includes(q) ? '' : 'none'; }); };
   b.querySelectorAll('.mapbtns [data-z]').forEach(el => el.onclick = () => { zoomAt(+el.dataset.z, Wd / 2, Hd / 2); });
@@ -168,7 +174,7 @@ export function openMap(W, P, opt = {}) {
   const up = e => { const was = pts.has(e.pointerId); pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; if (!was || moved > 8 || pts.size) return;
     const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Z = e.clientY - r.top; let best = null, bd = 1e9;
     for (const [p, px, pz, pr] of draw.hits || []) { const d = Math.hypot(px - X, pz - Z); if (d < pr + 8 && d < bd) { bd = d; best = p; } }
-    if (portal) { if (best) best = { ...best, pin: true }; else { const wx = cx + (X - Wd / 2) / sc, wz = cz + (Z - Hd / 2) / sc; best = { id: 'spot', x: wx, z: wz, name: W.districtAt(wx, wz, 300) } } }
+    if (portal) { if (!best) { const wx = cx + (X - Wd / 2) / sc, wz = cz + (Z - Hd / 2) / sc; best = { id: 'spot', x: wx, z: wz, name: W.districtAt(wx, wz, 300) } } }
     choose(best, false); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', e => { pts.delete(e.pointerId); pinch = 0; });
   // keep drawing while the map is open (the pins and the quest star pulse)

@@ -8,8 +8,8 @@ const isl = id => ISLANDS.find(i => i.id === id);
 // 26 letters of the Runaway Alphabet, all over the world. [x, z, y?] (y given = floating at that height)
 export const LETTERS = [
   [3, 6], [-20, 14], [24, -22], [60, -4], [-64, 6], [0, -70], [52, -90], [-52, -96], [0, 62.5, 3.2], [-62, 60.5, 2.2],
-  [66, 60.5, 2.2], [0, 126], [92, 187, 0.8], [-86, -150, 66.5], [132, -126, 88.5], [-150, 64, 76.5], [30, -40, 120.5], [0, -230],
-  [182, -80], [168, 34], [-222, 4], [-250, 70], [-82, -92], [118, 0], [-118, 0], [150, 100, 6],
+  [66, 60.5, 2.2], [0, 126], [92, 187, 0.8], [-86, -150, 66.5], [132, -126, 88.5], [-150, 64, 76.5], [30, -40, 120.5], [14, -224],
+  [182, -66], [152, 44], [-222, 4], [-250, 70], [-82, -92], [118, 0], [-118, 0], [150, 100],
 ];
 
 export const QUESTS = {
@@ -156,7 +156,7 @@ export const QUESTS = {
         'So I am giving them a gift. I am unwriting them, one word at a time, until they know exactly how it feels to be {obscure}.',
         ['you', 'Hurting the town won’t give you your name back.'],
         'Perhaps not. But it will be {exceedingly} satisfying. Raise your wand, little speller.' ], after: 'faceOff' },
-      { t: 'duel', foe: 'morwenna', at: { x: 0, z: -2, dir: Math.PI * 0.75 }, r: 30, auto: true, text: 'Duel *Morwenna Quell*!', intro: 'Morwenna raises a wand of black glass. The clock hands spin wildly!', music: 'unspeller' },
+      { t: 'duel', foe: 'morwenna', at: { x: 0, z: 17, dir: -Math.PI / 2 }, r: 30, auto: true, text: 'Duel *Morwenna Quell*!', intro: 'Morwenna raises a wand of black glass. The clock hands spin wildly!', music: 'unspeller' },
       { t: 'talk', who: 'morwenna', text: 'Speak to *Morwenna*', say: [
         'You... you are stronger than you look. Every word of yours landed like a bell.',
         ['you', 'I don’t want to beat you. I want to fix it. Let me write your name back into the Register.'],
@@ -238,8 +238,8 @@ export const QUESTS = {
     reward: { coins: 40, items: ['w_ebony'] } },
 
   s_teacups: { name: 'Teacups Adrift', kind: 'side', giver: 'tibby', req: ['m1'], blurb: 'Five of Tibby’s teacups floated away down the canal.',
-    offer: ['Oh, dear, oh dear. I was washing the teacups in the canal, as one does, and five of them floated right away.', 'They are bobbing about the canal somewhere. You may have to swim! The water is warm. Mostly.'],
-    steps: [ { t: 'collect', text: 'Fish 5 teacups out of the *canal* (you can swim!)', icons: ['☕', '☕', '☕', '☕', '☕'], color: '#ffe0b0', spots: [[-100, 60, -0.4], [-30, 58, -0.4], [30, 63, -0.4], [90, 59, -0.4], [130, 61, -0.4]] },
+    offer: ['Oh, dear, oh dear. I was washing the teacups in the canal, as one does, and five of them floated right away.', 'They are bobbing about the canal somewhere. Go down the stone steps, the ones with the blue lamps, and swim! The water is warm. Mostly.'],
+    steps: [ { t: 'collect', text: 'Fish 5 teacups out of the *canal* (walk down the stone steps with blue lamps, then swim!)', icons: ['☕', '☕', '☕', '☕', '☕'], color: '#ffe0b0', spots: [[-100, 60, -0.4], [-30, 58, -0.4], [30, 63, -0.4], [90, 59, -0.4], [108, 61, -0.4]] },
       { t: 'talk', who: 'tibby', text: 'Bring the teacups back to *Mrs. Teaspoon*', say: ['All five! And not a chip on them. You are a treasure, dear.', 'Sit, sit. Have a cup of Gyokuro on the house. It makes your feet quick as anything.'] } ],
     reward: { coins: 15, items: ['f_gyokuro'] } },
 
@@ -278,6 +278,94 @@ export const QUESTS = {
     steps: [ { t: 'collect', text: 'Rescue Juniper’s kite from *Lantern Isle* (the sky island north-west of the square)', icons: ['🪁'], color: '#ff8a7a', spots: [[-80, -146, 66]] },
       { t: 'talk', who: 'juniper', text: 'Give *Juniper* the good news', say: ['You got it! Is it okay? Is the tail okay? The tail is the most important part.', 'Keep it! Really! Use it from your bag and it’ll fly above you wherever you go.'] } ],
     reward: { coins: 10, items: ['t_kite'] } },
+
+  // ======================================================================== FAR AND WIDE (made for portals)
+  s_letters: { name: 'Sixty Winters Late', kind: 'side', giver: 'hollis', req: ['m1'], blurb: 'Postmaster Pell has found five lost letters, sixty years old. Every one still needs to be delivered.',
+    offer: [
+      'Oh! You startled me. Sorry. I have had a bit of a day.',
+      'I finally moved the big sorting desk, the one nobody has moved since my father was Postmaster. And behind it, all over dust, was a mailbag.',
+      'Five letters. Sixty winters late. Every one of them was written, and stamped, and sent. And not one of them ever arrived.',
+      ['you', 'Can we still deliver them?'],
+      'My father used to say a letter is a promise. He was a serious man, always {earnestly} working. We hardly ever talked. But I do remember that.',
+      'They are for the farthest corners of the valley, and my owls are far too young to know the old addresses. On foot it would take you all night.',
+      'But you can open Spell Portals, can you not? Look for *🌀 Portal* beside your compass. Tap it, spell a few words, and step straight through. Will you be my postmaster, just for tonight?' ],
+    steps: [
+      { t: 'talk', who: 'wynn', text: 'Deliver the first letter to *the Aerie*, on the hill far to the east (tap 🌀 Portal!)', say: [
+        'A letter? For me? Nobody writes to me. Mostly I get feathers.',
+        '“To whoever looks after the hippogriffs when I am too old to climb the hill.” That is my great-grandmother’s name at the bottom! She built the Aerie!',
+        '“The one with the crooked beak pretends to be fierce. He is not. He is afraid of thunder. When it storms, sit beside him and sing, and he will put his head in your lap.”',
+        ['you', 'Do you know the one with the crooked beak?'],
+        'That is Biscuit’s great-grandfather. And Biscuit is scared of thunder too! I never knew what to do. I just used to stand there and feel useless.',
+        'She wrote the song down. Look, it is a whole {serenade}. I am going to learn it before the next storm.' ] },
+      { t: 'talk', who: 'fenna', text: 'Deliver the second letter to *Fenna*, deep in the Moonwood', say: [
+        'Paper. How curious. Trees do not usually get their own cousins in the post.',
+        '“Dear Lady of the Wood. Thank you for the little light that walked in front of me until I got home. I am not scared of the dark any more. From Bartholomew, aged six.”',
+        'I remember him. A very small boy with very muddy knees. He had lost his way in the snow. I sent a glow-moth to lead him, and I never found out if he was all right.',
+        ['you', 'Bartholomew... that’s Mr. Wick! He grew up. He lights all the lanterns in town!'],
+        'Does he? Every night? So that nobody has to walk home in the dark.',
+        'Oh, little speller. What a {delectable} thing to find out, after sixty winters.' ] },
+      { t: 'talk', who: 'keeper', text: 'Deliver the third letter to *Morrow* at the lighthouse, out on Lake Lumen', say: [
+        'The post never comes out this far. Is it a bill? I do not want it if it is a bill.',
+        'Hm. That is my brother’s writing. Tobias. We had a terrible quarrel the summer he went to sea. It was over a kite. We were only boys.',
+        '“Dear Morrow. I am sorry about the kite. It was my fault. I will look for your light every time we sail past. If it is lit, I will know you are not cross with me. Your brother, Tobias.”',
+        'He wrote it the very next day. All these years, I thought he never said sorry. I have been a stubborn old goose.',
+        ['you', 'Was the light lit?'],
+        'Every night. Every single night. So he knew. He comes for his supper on Sundays, you know, and neither of us has ever mentioned that kite. This Sunday, I believe I will.' ] },
+      { t: 'talk', who: 'orrin', text: 'Deliver the fourth letter to *the Observatory*, high on the north hill', say: [
+        'For me? No, look here. It is not addressed to me at all. It says: “To the Stars. Care of the Observatory.”',
+        'Well. They are not in at the moment. I suppose I had better open it for them.',
+        '“Dear Stars. Are you lonely up there? If you are, please write back, and I will come and sit with you. From Orrin, aged seven.”',
+        ['you', 'Orrin... that’s you!'],
+        'I had forgotten. I waited all winter for an answer. When none came I thought, well, perhaps they cannot write. So I climbed up here to ask them myself. And do you know, I never really went back down.',
+        ['you', 'Were they lonely?'],
+        'I have sat with them every night for sixty years. I do not believe that any of us has been lonely since. It is a very {celestial} sort of friendship.' ] },
+      { t: 'collect', text: 'The last letter has blown away! Catch it on *Harbor Road*', icons: ['✉️'], color: '#fff4d0', flee: 5.4, spots: [[-24, 76]], area: [-56, 72, 78, 80] },
+      { t: 'talk', who: 'hollis', text: 'Look at the name on the last letter, and take it to *Postmaster Pell*', say: [
+        'You are back! Did they all... wait. You still have one. Is there no address on it?',
+        ['you', 'There is. It says: “Hollis Pell, aged seven. The Owl Post.”'],
+        'That is... that is my father’s handwriting.',
+        '“Dear Hollis. Today you asked me why the post matters so much, when it is only paper. I was too busy to answer you, and I have been sorry all day. So here is my answer, in the post, where it belongs.”',
+        '“A letter means that somebody thought of you. That is all it is. That is everything. If this place is ever yours, run it kindly. I am already so proud of you. Dad.”',
+        ['you', 'He did say it. It just got stuck behind the desk.'],
+        'Sixty winters behind a desk. And do you know, I think it came on exactly the right day.',
+        'Here. This was his satchel. It has been waiting for somebody who keeps a promise. Thank you, Postmaster.' ] },
+    ], reward: { coins: 40, items: ['b_satchel'] } },
+
+  s_star: { name: 'The Littlest Star', kind: 'side', giver: 'orrin', req: ['m1'], blurb: 'A very small star has fallen out of the sky, and it would like to go home.',
+    offer: [
+      'Shh. Listen. Can you hear a sort of... tinkling?',
+      'Last night a star fell. Not a {meteor}, a proper star. A very, very small one. I watched it come down through my telescope. It bounced.',
+      ['you', 'It bounced?'],
+      'Four times. And it left a piece of itself every place it landed. Moonwood. The lake. The canal. The meadows. The last piece flew right up onto the Wordmill, on its island in the sky.',
+      'A star in pieces cannot shine, and a star that cannot shine cannot find its way home. They are scattered to every corner of the valley. You would need a great deal of {perseverance}. Or a few good portals.',
+      'Tap *🌀 Portal* beside your compass and it will take you to the nearest piece. Will you gather them up? Gently? I think it is frightened.' ],
+    steps: [
+      { t: 'collect', text: 'Gather the 5 pieces of *the littlest star*, all over the valley (tap 🌀 Portal for the nearest)', icons: ['⭐', '⭐', '⭐', '⭐', '⭐'], color: '#fff2a8', spots: [[-200, 24], [100, 190, 0.5], [32, 60.5, -0.4], [176, 48], [126, -120, 86.6]] },
+      { t: 'talk', who: 'orrin', text: 'Bring the five pieces to *Orrin* at the Observatory', say: [
+        'All five! Put them on the table. Careful, careful. Look, they are leaning toward each other.',
+        ['A very small voice', 'Hello? Is it dark? I do not like the dark.'],
+        'Good heavens. A star that is afraid of the dark.',
+        ['A very small voice', 'That is WHY I shine.'],
+        ['you', 'How did you fall, little one?'],
+        ['The Littlest Star', 'I was looking at your town. All the tiny lights. I wanted to see who was inside them. I leaned out too far.'],
+        'It needs mending, and I only know how to look at stars, not how to light them. But I know somebody who has spent his whole life with light. Take it to Mr. Wick.' ] },
+      { t: 'talk', who: 'wick', text: 'Carry the star to *Mr. Wick* at the Lamplighters’ Guild', say: [
+        'What have you got there, wrapped up in your scarf? Is that... oh. Oh, my word.',
+        ['The Littlest Star', 'Are you in charge of all the tiny lights?'],
+        'I am. I light every one of them, every night. I have done it for longer than I care to count.',
+        ['The Littlest Star', 'Are they brave? I am not very brave.'],
+        'I will tell you a secret about lamps. A lamp is not for being brave. A lamp is for somebody else, who is out in the dark and trying to get home. You only have to think about them. The shining part does itself.',
+        ['The Littlest Star', 'I can do that. I can think about somebody.'],
+        'Then let us put you back together. I will hold the pieces. $NAME, you do the words.' ] },
+      { t: 'spell', at: 'guild', r: 7, n: 5, auto: true, text: 'Spell the star back together at *the Lamplighters’ Guild*', title: '⭐ Mend the littlest star', scene: 'Mr. Wick holds the pieces very still. Spell each word to join two edges with light.' },
+      { t: 'spell', island: 'crown', r: 13, n: 5, text: 'Carry the star up to *the Cloud Crown*, the highest island in the sky (a portal will take you there!)', title: '🌟 Send it home', scene: 'The whole sky is waiting. Spell the words to lift the littlest star back to its place.', after: 'starHome' },
+      { t: 'talk', who: 'orrin', text: 'Tell *Orrin* the star is home', say: [
+        'I saw it! I saw the whole thing! Straight up, like a cork out of a bottle, and then, *pop*. There it was. Right in the gap.',
+        ['you', 'It said it would think about somebody. So it can shine.'],
+        'I know. I have been watching it. Do you know which way it is facing? Not east. Not west. It is pointing straight at your window, at the Inkpot Inn.',
+        'I have written it into the {celestial} ledger. Every star must have a name. This one is called *$NAME’s Star*. Look north, any night, over my hill. It is the one that twinkles twice.',
+        'And this was all over my floor. Stardust. It seems to want to stay with you.' ] },
+    ], reward: { coins: 40, items: ['a_stardust'] } },
 
   // ======================================================================== GIVING
   s_hazel: { name: 'The Schoolhouse Lamp', kind: 'side', giver: 'theo', req: ['m1'], blurb: 'Theo is saving up to mend his Nana’s old schoolroom and light its lamp again.',

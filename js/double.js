@@ -7,6 +7,7 @@ import { S as SPELL } from './spell.js';
 import { T as TALK } from './talk.js';
 import { D } from './duel.js';
 import { JOBS } from './jobs.js';
+import * as PT from './portal.js';
 
 const FIRST = [180, 300], GAP = [720, 1200], LAST = [600, 900];   // seconds: until the first one, between them, how long one lasts
 const between = ([a, b]) => Math.round(a + Math.random() * (b - a));
@@ -62,9 +63,10 @@ function show(id) {
   const J = JOBS[id], n = minutesLeft();
   card.innerHTML = `<div class="cr-h">🔔 Town Announcement 🔔</div><div class="cr-t">${J.icon} ${J.name} is paying double!</div>
     <p>${rich(NEWS[id] || '')}</p><p>Every word you spell there earns <b>2 Lumens</b> for the next <b>${n} minute${n > 1 ? 's' : ''}</b>.</p>
-    <div class="row2"><button class="btn" data-go>⚑ Show me the way</button><button class="btn ghost" data-x>Thanks!</button></div>`;
+    <div class="row2"><button class="btn" data-go>⚑ Show me the way</button>${PT.tripWords && PT.tripWords(W.places[id]) ? '<button class="btn ptlbtn" data-ptl>🌀 Portal there</button>' : ''}<button class="btn ghost" data-x>Thanks!</button></div>`;
   card.classList.add('on'); clearTimeout(cardTm); cardTm = setTimeout(hide, 20000);
   card.querySelector('[data-x]').onclick = hide;
+  const pb = card.querySelector('[data-ptl]'); if (pb) pb.onclick = () => { const p = W.places[id]; hide(); PT.openPortalTo({ x: p.x, z: p.z, name: J.name, pin: true, ground: true }); };
   card.querySelector('[data-go]').onclick = () => { const p = W.places[id]; hide(); if (!p) return; G.flags.way = { x: p.x, z: p.z }; G.flags.wayName = J.name; save(); toast(`The compass now points to <b>${J.name}</b>. In a hurry? Try a Spell Portal!`, 4500); };
 }
 function hide() { clearTimeout(cardTm); card.classList.remove('on'); }

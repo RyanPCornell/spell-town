@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import * as K from './build.js';
 import * as TX from './tex.js';
-import { STREETS, SQUARE_R, CANAL, BRIDGES, LAKE, HILLS, ISLANDS, DISTRICTS, LOTS, LANDMARKS, COACH } from './places.js';
+import { STREETS, SQUARE_R, CANAL, CANAL_STEPS, BRIDGES, LAKE, HILLS, ISLANDS, DISTRICTS, LOTS, LANDMARKS, COACH } from './places.js';
 
 const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const TOWN_FLOOR_R = 134, WALL_R = 131;
@@ -137,13 +137,21 @@ export async function buildWorld(E, progress = () => {}) {
   { const g = new THREE.CircleGeometry(1, 96); g.rotateX(-Math.PI / 2); const m = new THREE.Mesh(g, waterMat); m.scale.set(LAKE.rx * 1.02, 1, LAKE.rz * 1.02); m.position.set(LAKE.cx, LAKE.water, LAKE.cz); root.add(m); }
   tick((dt, t) => { wn.offset.set(t * 0.012, t * 0.007); });
   // canal walls and railings
+  W.canalSteps = CANAL_STEPS.map(([x, s]) => ({ x, z: s > 0 ? CANAL.z0 - 1.1 : CANAL.z1 + 1.1, yaw: s > 0 ? 0 : Math.PI }));
   for (const zEdge of [CANAL.z0, CANAL.z1]) {
-    K.box(B, 'stone', null, 0, -1.0, zEdge, CANAL.x1 - CANAL.x0, 2.9, 0.8, '#7a7288');
-    for (let x = CANAL.x0 + 2; x < CANAL.x1; x += 2.4) { if (BRIDGES.some(b => Math.abs(x - b.x) < b.w / 2 + 0.5)) continue; K.box(B, 'metal', null, x, 0.55, zEdge + (zEdge === CANAL.z0 ? -0.3 : 0.3), 0.06, 1.0, 0.06, '#2a2430'); }
-    K.box(B, 'metal', null, 0, 1.05, zEdge + (zEdge === CANAL.z0 ? -0.3 : 0.3), CANAL.x1 - CANAL.x0, 0.06, 0.06, '#2a2430');
-    W.blockers.push(...railBlocks(zEdge + (zEdge === CANAL.z0 ? -0.3 : 0.3)));
+    const side = zEdge === CANAL.z0 ? 1 : -1, here = CANAL_STEPS.filter(c => c[1] === side).map(c => c[0]).sort((a, b) => a - b), SW = 3.2;
+    // the wall, with a gap wherever steps go down to the water
+    let w0 = CANAL.x0; for (const x of [...here, null]) { const w1 = x === null ? CANAL.x1 : x - SW / 2; K.box(B, 'stone', null, (w0 + w1) / 2, -1.0, zEdge, w1 - w0, 2.9, 0.8, '#7a7288'); if (x !== null) w0 = x + SW / 2; }
+    for (const sx of here) {
+      K.box(B, 'stone', null, sx, -1.27, zEdge - side * 0.1, SW, 2.6, 0.6, '#b0a8bc'); K.addStep(K.at(null, 0, 0, 0), sx, zEdge - side * 0.1, SW, 0.6, 0.03);
+      for (let k = 0; k < 4; k++) { const top = -0.36 - k * 0.36, z = zEdge + side * (0.45 + k * 0.55); K.box(B, 'stone', null, sx, (top - 2.6) / 2, z, SW, top + 2.6, 0.56, k % 2 ? '#a8a0b4' : '#b8b0c4'); K.addStep(K.at(null, 0, 0, 0), sx, z, SW, 0.56, top); }
+      for (const s of [-1, 1]) { const px = sx + s * (SW / 2 + 0.15), pz = zEdge - side * 0.3; K.box(B, 'stone', null, px, 0.7, pz, 0.34, 1.4, 0.34, '#9a92a6'); B.add('glow', new THREE.SphereGeometry(0.19, 10, 8), K.at(null, px, 1.6, pz), '#8fdcff'); }
+    }
+    for (let x = CANAL.x0 + 2; x < CANAL.x1; x += 2.4) { if (BRIDGES.some(b => Math.abs(x - b.x) < b.w / 2 + 0.5) || here.some(c => Math.abs(x - c) < SW / 2 + 0.2)) continue; K.box(B, 'metal', null, x, 0.55, zEdge + (zEdge === CANAL.z0 ? -0.3 : 0.3), 0.06, 1.0, 0.06, '#2a2430'); }
+    const rails = railBlocks(zEdge - side * 0.3, here.map(x => [x - SW / 2, x + SW / 2])); W.blockers.push(...rails);
+    for (const r of rails) K.box(B, 'metal', null, r.x, 1.05, r.z, r.hw * 2, 0.06, 0.06, '#2a2430');
   }
-  function railBlocks(z) { const out = []; let x0 = CANAL.x0; const ends = BRIDGES.map(b => [b.x - b.w / 2 - 0.4, b.x + b.w / 2 + 0.4]).sort((a, b) => a[0] - b[0]);
+  function railBlocks(z, gaps) { const out = []; let x0 = CANAL.x0; const ends = BRIDGES.map(b => [b.x - b.w / 2 - 0.4, b.x + b.w / 2 + 0.4]).concat(gaps).sort((a, b) => a[0] - b[0]);
     for (const [a, b] of ends) { out.push({ x: (x0 + a) / 2, z, hw: (a - x0) / 2, hd: 0.15, c: 1, s: 0, h: 1.1 }); x0 = b; } out.push({ x: (x0 + CANAL.x1) / 2, z, hw: (CANAL.x1 - x0) / 2, hd: 0.15, c: 1, s: 0, h: 1.1 }); return out; }
   // bridges: a stone arch with a parapet
   for (const b of BRIDGES) {
@@ -333,7 +341,7 @@ function collide(W, p, r, y) {
     const push = (r - d) / d, wx = ox * push, wz = oz * push;
     p.x += wx * b.c + wz * b.s; p.z += -wx * b.s + wz * b.c;
   }
-  for (const c of W.circles) { const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > 3 || Math.abs(dz) > 3) continue; if (c.h && y > c.h) continue; const d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > 1e-5) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
+  for (const c of W.circles) { const dx = p.x - c.x, dz = p.z - c.z; if (Math.abs(dx) > c.r + r || Math.abs(dz) > c.r + r) continue; if (c.h && y > c.h) continue; const d = Math.hypot(dx, dz), m = c.r + r; if (d < m && d > 1e-5) { p.x = c.x + dx / d * m; p.z = c.z + dz / d * m; } }
 }
 
 // ------------------------------------------------------------------ landmarks
@@ -667,7 +675,8 @@ function sky(scene, root, tick) {
     vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position = p.xyww; }`,
     fragmentShader: `varying vec3 vD; uniform float uT;
       float h3(vec3 p){ p = fract(p*0.3183099+.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = h3(vec3(i,1.)), b = h3(vec3(i+vec2(1,0),1.)), c = h3(vec3(i+vec2(0,1),1.)), d = h3(vec3(i+1.,1.)); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
+      float tri(vec2 i){ return abs(h3(vec3(i, 1.))*2. - 1.); }   // folded, so a rounding wobble in the hash can never flip 0 to 1 and draw a hard edge in the sky
+      float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = tri(i), b = tri(i+vec2(1,0)), c = tri(i+vec2(0,1)), d = tri(i+1.); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
       float fbm(vec2 p){ float s=0., a=.5; for(int i=0;i<5;i++){ s+=a*n2(p); p*=2.03; a*=.5; } return s; }
       void main(){
         vec3 d = normalize(vD); float y = d.y;
@@ -685,7 +694,8 @@ function sky(scene, root, tick) {
         // aurora: curtains that drift
         float ay = smoothstep(0.12, 0.35, y) * smoothstep(0.85, 0.45, y);
         float ang = atan(d.x, d.z);
-        float band = fbm(vec2(ang*3.0 + uT*0.03, y*2.0 - uT*0.02));
+        vec2 bp = vec2(ang*3.0 + uT*0.03, y*2.0 - uT*0.02); float band = fbm(bp);
+        if (ang > 2.2) band = mix(band, fbm(bp - vec2(18.849556, 0.)), smoothstep(2.2, 3.1415927, ang));   // so the two ends of the sky meet without a seam
         float curtain = pow(0.5+0.5*sin(ang*14.0 + band*8.0 + uT*0.15), 3.0) * smoothstep(0.35, 0.75, band);
         vec3 acol = mix(vec3(0.1,0.95,0.75), vec3(0.65,0.3,1.0), smoothstep(0.18, 0.6, y + band*0.2));
         acol = mix(acol, vec3(1.0,0.4,0.7), smoothstep(0.7, 0.95, band)*0.5);

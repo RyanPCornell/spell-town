@@ -5,7 +5,8 @@ import { G, save } from './save.js';
 import { QUESTS, LETTERS, ISLAND } from './questdata.js';
 import { NPCS, NPCOPT, npcRoot, showNPC, moveNPC, ensureNPC } from './npcs.js';
 import * as T from './talk.js';
-import { spellRound } from './spell.js';
+import { spellRound, S as SPELL } from './spell.js';
+import * as PT from './portal.js';
 import { startDuel, learn, LADDER } from './duel.js';
 import { give } from './shop.js';
 import { ITEMS, plain } from './items.js';
@@ -109,10 +110,11 @@ export const addScripts = o => Object.assign(SCRIPTS, o);
 function target(qid) {
   const s = stepOf(qid); if (!s) return null;
   if (s.t === 'talk') { const n = NPCS[s.who]; return { x: n.x, z: n.z, label: n.short }; }
+  if (s.t === 'job') { const p = W.places[s.job]; return p ? { x: p.x, z: p.z, label: p.name } : null; }
   if (s.t === 'fund') { const J = HOOK.jars[qid], j = J && J.pos(); return j ? { x: j.x, z: j.z, label: s.jar || 'the jar' } : null; }
   if (s.t === 'gifts') { const n = NPCS[s.to]; return { x: n.x, z: n.z, label: n.short }; }
   if (s.t === 'go') { const p = s.place ? W.places[s.place] : s; return { x: p.x, z: p.z, label: s.place ? W.places[s.place].name : 'there' }; }
-  if (s.t === 'spell' || s.t === 'duel') { const I = s.island && ISLAND(s.island); if (I) return { x: I.x, z: I.z, y: I.y, label: I.name }; const a = s.at; return { x: a.x ?? a[0], z: a.z ?? a[1], label: '' }; }
+  if (s.t === 'spell' || s.t === 'duel') { const I = s.island && ISLAND(s.island); if (I) return { x: I.x, z: I.z, y: I.y, label: I.name }; const a = typeof s.at === 'string' ? W.places[s.at] : s.at; return { x: a.x ?? a[0], z: a.z ?? a[1], label: '' }; }
   if (s.t === 'collect') { const L = (live[qid] || []).filter(p => p.parent); if (!L.length) return null; let best = null, bd = 1e9; for (const p of L) { const d = Math.hypot(p.position.x - P.pos.x, p.position.z - P.pos.z); if (d < bd) { bd = d; best = p; } } return { x: best.position.x, z: best.position.z, y: best.position.y, label: s.deliver ? 'deliver' : 'nearest' }; }
   if (s.t === 'ladder') return { x: W.arena.x, z: W.arena.z, label: 'Duelling Green' };
   if (s.t === 'race') return { x: 150, z: 100, label: 'Race Rings' };
@@ -120,6 +122,27 @@ function target(qid) {
   if (s.t === 'event' && s.near) return { x: s.near[0], z: s.near[1], label: 'Lantern Square' };
   return null;
 }
+// everywhere a quest could take you right now, the most useful first: each one can be opened as a portal
+const person = id => { const n = NPCS[id]; return { x: n.x, z: n.z, name: n.short, near: 2.6, face: n.home[2], ground: true }; };
+const place = id => { const p = W.places[id]; return p && { x: p.x, z: p.z, name: p.name, pin: true, ground: true }; };
+export const questName = id => QUESTS[id].name;
+export function stopsOf(qid) {
+  const s = stepOf(qid), st = QS(qid); if (!s) return [];
+  const here = (x, z, y) => ({ x, z, name: W.districtAt(x, z, y || 0), near: 3.6, ground: !(y > 40) }), dist = d => Math.hypot(d.x - P.pos.x, d.z - P.pos.z);
+  if (s.t === 'talk') return [person(s.who)];
+  if (s.t === 'job') return [place(s.job)].filter(Boolean);
+  if (s.t === 'go') return [s.place ? place(s.place) : here(s.x, s.z)];
+  if (s.t === 'gifts') { const g = giftsOf(qid), left = giftsLeft(qid), have = left.some(x => (G.inv[x.item] || 0) > 0);
+    const shops = [...new Set(left.filter(x => !(G.inv[x.item] > 0)).map(x => ITEMS[x.item].shop))]; return [...(have ? [person(s.to)] : []), ...shops.map(place), ...inviteLeft(qid).map(person)].filter(Boolean); }
+  if (s.t === 'fund') { const tg = target(qid); return [...(tg ? [{ ...here(tg.x, tg.z), name: s.jar.replace(/^the /, 'The ') }] : []), ...Object.keys(s.ask || {}).filter(id => !(st.asked || {})[id]).map(person)]; }
+  if (s.t === 'event' && s.ev === 'firework') { const own = Object.keys(G.inv).some(i => G.inv[i] > 0 && ITEMS[i] && ITEMS[i].use === 'firework'); const sq = { x: 0, z: 14, name: 'Lantern Square', near: 3, ground: true }; return own ? [sq] : [place('fireworks'), sq]; }
+  if (s.t === 'collect') { const got = st.got || [], pts = s.alphabet ? LETTERS : s.places ? s.places.map(p => [W.places[p].x, W.places[p].z]) : s.spots, seen = new Set();
+    return pts.map((p, i) => got.includes(i) ? null : s.places ? place(s.places[i]) : here(p[0], p[1], p[2])).filter(Boolean).sort((a, b) => dist(a) - dist(b)).filter(d => !seen.has(d.name) && seen.add(d.name)).slice(0, 8); }
+  const tg = target(qid); if (!tg) return [];
+  const d = here(tg.x, tg.z, tg.y); if (tg.label && tg.label !== 'there') d.name = tg.label; return [d];
+}
+const ptlButton = (d, k, id) => { const n = PT.tripWords ? PT.tripWords(d) : 0; return n ? `<button class="ptlgo" data-q="${id}" data-k="${k}">🌀 ${d.name} <small>${n} words</small></button>` : `<span class="ptlnear">📍 ${d.name} is close by</span>`; };
+
 // spots you can interact with right now (shown by the action prompt)
 export function spots() {
   const out = [];
@@ -193,7 +216,8 @@ export function update(dt, t) {
         const A = s.area; if (A) { if (nx < A[0] || nx > A[2]) nx = p.position.x - dx / d * sp * dt * 0.5 + (nx < A[0] ? 1 : -1) * 0.3; if (nz < A[1] || nz > A[3]) nz = p.position.z + (nz < A[1] ? 1 : -1) * 0.3 * 2; nx = Math.min(A[2], Math.max(A[0], nx)); nz = Math.min(A[3], Math.max(A[1], nz)); }
         const q = { x: nx, z: nz }; W.collide(q, 0.6, 0); p.position.x = q.x; p.position.z = q.z; p.position.y = W.groundAt(q.x, q.z, 300) + 1.2 + (s.fly || 0) + Math.sin(t * 6) * 0.15; }
       if (d < (s.flee ? 1.6 : 2) && Math.abs(p.position.y - (P.pos.y + 1)) < (s.fly ? 3.5 : 2.6) && !busy) grab(qid, p); }
-    if (s.timer && QS(qid).timeLeft !== undefined) { const st = G.quests[qid]; st.timeLeft -= dt; if (st.timeLeft <= 0) { clearStep(qid); delete G.quests[qid]; SFX.wrong(); toast(rich(QUESTS[qid].fail || 'Out of time! Try again.'), 5000); refresh(); } }
+    // (the clock waits while you spell a portal open)
+    if (s.timer && QS(qid).timeLeft !== undefined && !SPELL.active) { const st = G.quests[qid]; st.timeLeft -= dt; if (st.timeLeft <= 0) { clearStep(qid); delete G.quests[qid]; SFX.wrong(); toast(rich(QUESTS[qid].fail || 'Out of time! Try again.'), 5000); refresh(); } }
   }
   // places to reach
   if (!busy) for (const qid of active()) { const s = stepOf(qid); if (!s || s.t !== 'go') continue; const tg = target(qid), st = G.quests[qid];
@@ -204,12 +228,21 @@ export function update(dt, t) {
   let way = G.flags.way; if (way && Math.hypot(way.x - P.pos.x, way.z - P.pos.z) < 7) { delete G.flags.way; way = null; toast(`You have arrived: <b>${G.flags.wayName || 'here'}</b>`, 3000); }
   const tq = way ? null : tracked(), tg = way ? { x: way.x, z: way.z, label: G.flags.wayName } : (tq && target(tq)) || (GAMES.target && GAMES.target());
   if (tg) { const s = (tq && target(tq)) ? stepOf(tq) : { t: 'game' }; const d = Math.hypot(tg.x - P.pos.x, tg.z - P.pos.z);
-    if (!bcnOn) { E.scene.add(bcn); bcnOn = true; } bcn.position.set(tg.x, tg.y !== undefined ? tg.y - 1 : W.groundAt(tg.x, tg.z, 300), tg.z); bcn.visible = d > 6 && s.t !== 'collect' || d > 30;
+    if (!bcnOn) { E.scene.add(bcn); bcnOn = true; } bcn.position.set(tg.x, tg.y !== undefined ? tg.y - 1 : W.groundAt(tg.x, tg.z, 50), tg.z); bcn.visible = d > 6 && s.t !== 'collect' || d > 30;
     const c = $('#compass'); c.classList.add('on'); const a = Math.atan2(tg.x - P.pos.x, tg.z - P.pos.z), cam = P.cam.yaw + Math.PI; $('#compassArrow').style.transform = `rotate(${(-(a - cam)) * 180 / Math.PI - 90}deg)`;
+    compassPortal(way ? { x: way.x, z: way.z, name: G.flags.wayName || 'your marker', pin: true, ground: true } : tq && target(tq) ? stopsOf(tq)[0] : { x: tg.x, z: tg.z, name: tg.label || 'there', near: 3.6, ground: true }, tq);
     const up = tg.y !== undefined && tg.y - P.pos.y > 6 ? ' ⬆' : '';
     $('#compassText').textContent = `${tg.label ? tg.label + ' · ' : ''}${Math.round(d)} m${up}` + (tq && QS(tq).timeLeft !== undefined && stepOf(tq) && stepOf(tq).timer ? ` · ⏱ ${Math.ceil(QS(tq).timeLeft)}s` : ''); }
   else { $('#compass').classList.remove('on'); if (bcnOn) { bcn.removeFromParent(); bcnOn = false; } }
   markers();
+}
+// the 🌀 on the compass: one tap opens a portal to whatever the compass is pointing at
+let cpBtn = null, cpDest = null, cpKey = '';
+function compassPortal(d, tq) {
+  if (!cpBtn) { cpBtn = document.createElement('button'); cpBtn.id = 'cPortal'; cpBtn.title = 'Open a portal there'; cpBtn.innerHTML = '<span>🌀</span> Portal'; $('#compass').appendChild(cpBtn); cpBtn.onclick = e => { e.stopPropagation(); if (cpDest && PT.openPortalTo) PT.openPortalTo(cpDest); }; }
+  cpDest = d; const on = !!(d && PT.tripWords && PT.tripWords(d)) && !(tq && QUESTS[tq] && stepOf(tq) && stepOf(tq).t === 'race'); cpBtn.classList.toggle('on', on);
+  const key = tq ? tq + QS(tq).step : ''; if (on && key !== cpKey) { cpKey = key; cpBtn.classList.remove('pulse'); void cpBtn.offsetWidth; cpBtn.classList.add('pulse');   // somewhere new to go: catch the eye
+    if ((G.flags.ptlTip || 0) < 3 && G.quests.m1 && G.quests.m1.done) { G.flags.ptlTip = (G.flags.ptlTip || 0) + 1; toast('Far to go? Tap <b>🌀 Portal</b> beside the compass to get there in a few words.', 5500); } }
 }
 export const targetOf = target;
 export function tracked() { const a = active(); if (G.track && a.includes(G.track)) return G.track; return a.find(id => QUESTS[id].kind === 'main') || a[0] || null; }
@@ -233,11 +266,12 @@ export function openLog() {
   const act = active(), av = available(), done = Object.keys(G.quests).filter(id => G.quests[id].done);
   const row = (id, kind) => { const q = QUESTS[id], s = kind === 'active' && stepOf(id);
     return `<div class="quest ${G.track === id || (kind === 'active' && tracked() === id) ? 'track' : ''}" data-id="${id}"><div class="qt">${q.kind === 'main' ? '📜' : '✦'} ${q.name}${kind === 'done' ? ' ✓' : ''}</div>
-      <div class="qs">${kind === 'active' ? rich(s ? s.text : '') : kind === 'avail' ? `Talk to <b>${NPCS[q.giver].short}</b> ${QUESTS[id].kind === 'main' ? '(the story continues!)' : ''}` : rich(q.blurb)}</div></div>`; };
-  const b = openPanel(`<h2>Quests</h2><div class="sub">Tap a quest to follow it with the compass.</div>
+      <div class="qs">${kind === 'active' ? rich(s ? s.text : '') + `<div class="ptlrow">${stopsOf(id).map((d, k) => ptlButton(d, k, id)).join('')}</div>` : kind === 'avail' ? `Talk to <b>${NPCS[q.giver].short}</b> ${QUESTS[id].kind === 'main' ? '(the story continues!)' : ''}<div class="ptlrow">${ptlButton(person(q.giver), 'giver', id)}</div>` : rich(q.blurb)}</div></div>`; };
+  const b = openPanel(`<h2>Quests</h2><div class="sub">Tap a quest to follow it with the compass, or tap 🌀 to open a portal straight there.</div>
     <h3>Doing now</h3>${act.length ? act.map(id => row(id, 'active')).join('') : '<p class="sub">Nothing right now.</p>'}
     ${av.length ? `<h3>People who need you</h3>${av.map(id => row(id, 'avail')).join('')}` : ''}
     ${done.length ? `<h3>Finished (${done.length})</h3>${done.map(id => row(id, 'done')).join('')}` : ''}`);
+  b.querySelectorAll('.ptlgo').forEach(e => e.onclick = ev => { ev.stopPropagation(); const id = e.dataset.q, d = e.dataset.k === 'giver' ? person(QUESTS[id].giver) : stopsOf(id)[+e.dataset.k]; if (act.includes(id)) { G.track = id; save(); refresh(); } closePanel(); PT.openPortalTo(d); });
   b.querySelectorAll('.quest').forEach(e => e.onclick = () => { const id = e.dataset.id; if (act.includes(id)) { G.track = id; save(); refresh(); closePanel(); toast(`Following: <b>${QUESTS[id].name}</b>`); } else if (av.includes(id)) { G.trackNpc = QUESTS[id].giver; closePanel(); toast(`Find <b>${NPCS[QUESTS[id].giver].short}</b>: look for the gold !`); } });
 }
 

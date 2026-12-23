@@ -19,7 +19,7 @@ export const NPCS = {
   wick:      { name: 'Bartholomew Wick', short: 'Mr. Wick', vrm: 'quibble', tint: { top: '#7a3020' }, shop: 'guild', title: 'Master Lamplighter' },
   quill:     { name: 'Constable Ferris Quill', short: 'Constable Quill', vrm: 'bellweather', tint: { top: '#1a2a5a', hair: '#2a2420' }, at: [22, 10, -0.7], title: 'Town Constable', wander: 6 },
   pip:       { name: 'Pip Fairweather', short: 'Pip', vrm: 'kid-b', tint: { top: '#c86a2a', hair: '#e8c070' }, at: [-8, 20, 2.6], title: 'Newsie', kid: true, wander: 8 },
-  hollis:    { name: 'Postmaster Hollis Pell', short: 'Postmaster Pell', vrm: 'towns-m', tint: { top: '#2a3a6a', hair: '#6a3a1e' }, shop: 'post', title: 'Keeper of the Owl Post' },
+  hollis:    { name: 'Postmaster Hollis Pell', short: 'Postmaster Pell', vrm: 'towns-m', tint: { top: '#2f4a96', hair: '#b4aeb6' }, shop: 'post', title: 'Keeper of the Owl Post' },
   nell:      { name: 'Nell Inkwhistle', short: 'Editor Inkwhistle', vrm: 'mom', tint: { top: '#3a3a4a', hair: '#1a1412' }, shop: 'gazette', title: 'Editor of the Gazette' },
   larkspur:  { name: 'Lettie Larkspur', short: 'Lettie', vrm: 'pruitt', tint: { top: '#d87aa0', hair: '#e8c070' }, shop: 'florist', title: 'Florist' },
   marigold:  { name: 'Marigold Crumb', short: 'Marigold', vrm: 'grandma', tint: { top: '#e8a040' }, shop: 'bakery', title: 'Baker', smile: 0.4 },
@@ -75,7 +75,7 @@ export function initNPCs(e, w, p) {
 export function moveNPC(id, x, z, ry = 0, keep = true) { const n = NPCS[id]; n.x = n.tx = x; n.z = n.tz = z; n.ry = ry; n.home = [x, z, ry]; if (keep) G.flags['npc_' + id] = { home: n.home, x, z, ry, hidden: n.hidden }; const L = live[id]; if (L) place(L.root, n); }
 export function showNPC(id, on = true) { const n = NPCS[id]; n.hidden = !on; G.flags['npc_' + id] = Object.assign(G.flags['npc_' + id] || {}, { hidden: n.hidden, home: n.home, x: n.x, z: n.z, ry: n.ry }); if (live[id]) live[id].root.visible = on; }
 export const npcRoot = id => live[id] && live[id].root;
-function place(root, n) { root.position.set(n.x, W.groundAt(n.x, n.z, 200), n.z); root.rotation.y = n.ry; }
+function place(root, n) { root.position.set(n.x, W.groundAt(n.x, n.z, 50), n.z); root.rotation.y = n.ry; }
 
 export async function ensureNPC(id) {
   if (live[id]) return live[id].root; const n = NPCS[id];
@@ -121,7 +121,7 @@ export function updateNPCs(dt, t) {
       else { n.x += dx / dd * Math.min(dd, sp * dt); n.z += dz / dd * Math.min(dd, sp * dt); turn(n, Math.atan2(dx, dz), dt); A.speed = sp; } }
     else if (n.wander && !n.busy && !n.talking) {
       n.pause -= dt; if (n.pause < 0) { const a = Math.random() * 6.28, r = Math.random() * n.wander; const tx = n.home[0] + Math.cos(a) * r, tz = n.home[1] + Math.sin(a) * r;
-        dummy.set(tx, 0, tz); const p2 = { x: tx, z: tz }; W.collide(p2, 0.6, 0); if (Math.hypot(p2.x - tx, p2.z - tz) < 0.05) n.walkTo = [tx, tz, n.kid ? 2.2 : 1.4]; n.pause = 3 + Math.random() * 6; }
+        dummy.set(tx, 0, tz); const p2 = { x: tx, z: tz }; W.collide(p2, 0.6, 0); if (Math.hypot(p2.x - tx, p2.z - tz) < 0.05 && W.waterAt(tx, tz) === null) n.walkTo = [tx, tz, n.kid ? 2.2 : 1.4]; n.pause = 3 + Math.random() * 6; }
       A.speed = 0;
     } else A.speed = 0;
     // face you when you come close, otherwise their own way

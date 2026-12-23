@@ -159,7 +159,8 @@ export function makePlayer(E, W, avatar) {
     camP.set(cx, cy, cz); camera.position.lerp(camP, Math.min(1, dt * 10)); camera.lookAt(camT);
   };
   P.snapCamera = () => { P.cam.yaw = P.yaw + Math.PI; P.lookAt = null; };
-  P.place = (x, z, yaw) => { P.pos.set(x, W.groundAt(x, z, 300), z); if (yaw !== undefined) P.yaw = yaw; P.cam.yaw = P.yaw + Math.PI; P.vy = 0; if (pet) petPos.set(x + 1, P.pos.y, z + 1); camera.position.set(x, P.pos.y + 4, z + 6); };
+  P.place = (x, z, yaw, from = 300) => { P.pos.set(x, W.groundAt(x, z, from), z);   // from: 50 = the ground, even under a sky island
+    if (yaw !== undefined) P.yaw = yaw; P.cam.yaw = P.yaw + Math.PI; P.vy = 0; if (pet) petPos.set(x + 1, P.pos.y, z + 1); camera.position.set(x, P.pos.y + 4, z + 6); };
   P.save = () => { if (W.inside) return; G.pos = { x: +P.pos.x.toFixed(1), z: +P.pos.z.toFixed(1), yaw: +P.yaw.toFixed(2) }; save(); };
   if (G.equip.pet) P.setPet(G.equip.pet);
   if (G.equip.mount) P.setMount(G.equip.mount, true);

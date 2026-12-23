@@ -37,7 +37,7 @@ export function initCauses(e, w, p, chat) {
   // what people say, before and after
   CHAT.wim = G.flags.wimParty ? ['That was the BEST birthday. Even better than the fair. The fair does not have Hilde.', 'I am learning one long word every day from my dictionary. Today is {kaleidoscope}. Tomorrow is also {kaleidoscope}. It is a hard one.', 'Six more weeks with this cast. Then I am going to run EVERYWHERE.']
     : ['Hi. I am Wim. I broke my leg. It is fine.', 'Everybody is going to the Spring Fair on Saturday. I can see them walk past. It is fine.', 'Pip says I am very brave. I do not feel very brave. I feel very sat down.'];
-  if (G.flags.barnBuilt) CHAT.barnaby = ['Thistle has been looking for you. Well, she pretends she has not.', 'Bramble lets everybody brush him now. Pepper and Biscuit share one stall even though they each have their own. Silly things.', 'Best barn in the meadows. Warm as toast, and not a drip.'];
+  if (G.flags.barnBuilt) CHAT.barnaby = ['Thistle has been looking for you. Well, she pretends she has not.', 'Bramble lets everybody brush him now. Pepper and Nutmeg share one stall even though they each have their own. Silly things.', 'Best barn in the meadows. Warm as toast, and not a drip.'];
   if (G.flags.saltBoat) CHAT.salt = ['Saturday mornin’, first lesson is free. It is always free.', 'Kingfisher Two pulls to the left a bit. So did the first one. I think it is me.', 'Sixty years, and I have never had so many children on the pier.'];
 }
 // a jar (or bucket, or tin) for a fund step, a panel to give, and a charity shift
@@ -67,7 +67,7 @@ function hayTex() { const c = canvas(128, 140), x = c.getContext('2d'); const g 
   x.fillStyle = '#c8a050'; for (let i = 0; i < 260; i++) x.fillRect(Math.random() * 128, 115 + Math.random() * 25, 4, 1.4);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
 // ------------------------------------------------------------------ Barnaby's paddock: the old shed, the new barn, six ponies
-const PC = { x: 174, z: 60 }, PONIES = [['Bramble', '#7a4a2a', '#2a1a10'], ['Clover', '#c8a070', '#f0e0c0'], ['Pepper', '#3a3230', '#1a1412'], ['Biscuit', '#d8a868', '#fff0d8'], ['Moss', '#8a7a5a', '#4a3a2a'], ['Thistle', '#d8d4cc', '#8a8278']];
+const PC = { x: 174, z: 60 }, PONIES = [['Bramble', '#7a4a2a', '#2a1a10'], ['Clover', '#c8a070', '#f0e0c0'], ['Pepper', '#3a3230', '#1a1412'], ['Nutmeg', '#d8a868', '#fff0d8'], ['Moss', '#8a7a5a', '#4a3a2a'], ['Thistle', '#d8d4cc', '#8a8278']];
 let B = null;
 function buildBarn() {
   const g = new THREE.Group(); g.position.set(183.5, ground(183.5, 60), 60); g.rotation.y = -Math.PI / 2; W.root.add(g); g.updateMatrixWorld(true);
@@ -275,7 +275,7 @@ async function barnNight() {
   // the barn comes alight
   let k = 0; every(dt => { k = Math.min(1, k + dt * 0.8); barnLit(k); return k < 1; }); SFX.bell(); flash(door.clone().setY(3), '#ffb060', 14, 0.6);
   await wait(1200);
-  const calls = [['Bramble. Brave old Bramble. First, like always.', 0], ['Clover. Do NOT eat the door, Clover.', 1], ['Pepper and Biscuit. Together, of course. You two never could be apart.', 2], ['And Moss. Slow and steady, Moss. There is no hurry now.', 4]];
+  const calls = [['Bramble. Brave old Bramble. First, like always.', 0], ['Clover. Do NOT eat the door, Clover.', 1], ['Pepper and Nutmeg. Together, of course. You two never could be apart.', 2], ['And Moss. Slow and steady, Moss. There is no hurry now.', 4]];
   cam(B.L(-7, 2.6, 9), B.L(0, 1.3, 2));
   const walkIn = async i => { const p = B.ponies[i], a = B.L(0, 0, 5.5), b = B.L(0, 0, 1.2); await trot(p, a.x, a.z, 1.6); await trot(p, b.x, b.z, 1.2); p.g.visible = false;
     B.plaques[i].material.emissiveIntensity = 0.9; burst(B.plaques[i].getWorldPosition(V(0, 0, 0)), ['#ffd977', '#fff4c0'], 26, 1.6, 0.8, 0.12, 0.6); SFX.right(2 + i); };
@@ -315,7 +315,7 @@ async function barnNight() {
   banner('Thistle chose you', 'six ponies, warm and dry, and one of them is yours', '#e8f0ff', 5000); SFX.fanfare();
   await wait(4600);
   G.flags.barnBuilt = 1;
-  await sceneEnd(keep, () => { setBarn(true); snow && (snow.on = false); CHAT.barnaby = ['Thistle has been looking for you. Well, she pretends she has not.', 'Bramble lets everybody brush him now. Pepper and Biscuit share one stall even though they each have their own. Silly things.', 'Best barn in the meadows. Warm as toast, and not a drip.']; });
+  await sceneEnd(keep, () => { setBarn(true); snow && (snow.on = false); CHAT.barnaby = ['Thistle has been looking for you. Well, she pretends she has not.', 'Bramble lets everybody brush him now. Pepper and Nutmeg share one stall even though they each have their own. Silly things.', 'Best barn in the meadows. Warm as toast, and not a drip.']; });
   setTimeout(() => toast('🐴 <b>Thistle</b> is in your bag, under Rides. She will carry you anywhere.', 6000), 1200);
 }
 

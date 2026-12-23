@@ -14,6 +14,8 @@ export const STREETS = {
 };
 export const SQUARE_R = 27;
 export const CANAL = { z0: 54, z1: 67, x0: -150, x1: 150, water: -0.75, bed: -2.4 };
+// stone steps down into the canal, with a gap in the railing: [x, side] (1 = the north bank, -1 = the harbor bank). One at least in every stretch between bridges
+export const CANAL_STEPS = [[-96, 1], [-30, 1], [32, 1], [98, 1], [-34, -1], [34, -1], [92, -1]];
 export const BRIDGES = [{ x: 0, w: 10, name: 'Gargoyle Bridge' }, { x: -62, w: 6, name: 'Willow Bridge' }, { x: 66, w: 6, name: 'Lantern Bridge' }];
 export const LAKE = { cx: 10, cz: 168, rx: 118, rz: 64, water: -0.55 };
 export const TOWN_R = 120;

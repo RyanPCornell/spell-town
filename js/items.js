@@ -313,6 +313,8 @@ add('rewards', [
   ['t_drawing', 'Wim’s Drawing', 0, 'toy', '🖍', 'Drawn in crayon by Wim, aged seven. It is the best drawing in Spell Town.', { use: 'drawing', hidden: true }],
   ['t_slate', 'Miss Hazel’s Slate', 0, 'toy', '🪧', 'Fifty years of first words were written on this slate. The last one is your name.', { use: 'slate', hidden: true }],
   ['a_thanks', 'Lanterns of Thanks', 400, 'wear', '🏮', 'Three little paper lanterns that follow you. From the people of Starling Street.', { slot: 'aura', model: 'orbit', color: '#ffb860', hidden: true }],
+  ['b_satchel', 'Postmaster’s Satchel', 200, 'wear', '👜', 'It belonged to Hollis Pell’s father. It has kept every promise but five, and now it has kept those too.', { slot: 'back', model: 'pack', color: '#8a5a30', hidden: true }],
+  ['a_stardust', 'Stardust', 400, 'wear', '🌟', 'It fell off the littlest star, and it would like to stay with you.', { slot: 'aura', model: 'orbit', color: '#fff2a8', hidden: true }],
   ['n_hero', 'Hero of Spell Town Medallion', 500, 'wear', '🏅', 'Given by the Mayor to the speller who saved Spell Town.', { slot: 'neck', model: 'medallion', color: '#ffd977', hidden: true }],
 ]);
 // tidy: remove braces for display names in the bag, but keep them for colouring

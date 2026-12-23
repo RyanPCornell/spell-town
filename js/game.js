@@ -21,6 +21,7 @@ import { spellRound, S as SPELL } from './spell.js';
 import { openMap as openMap2 } from './map.js';
 import { initGiving, treeSpot, thankYou, theoJar } from './giving.js';
 import { initCauses } from './causes.js';
+import { initStories } from './stories.js';
 import { initRooms, enterRoom, leaveRoom, roomSpots, hasRoom, IN as ROOM } from './interior.js';
 import { moveNPC, ensureNPC } from './npcs.js';
 import { initPortal, openPortal } from './portal.js';
@@ -35,6 +36,7 @@ export async function start(e, w, p) {
   Q.initQuests(E, W, P, GAMES);
   initGiving(E, W, P, CHAT);
   initCauses(E, W, P, CHAT);
+  initStories(E, W, P, CHAT);
   initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut(), home: what => what === 'rest' ? rest() : home() });
   initPortal(E, W, P);
   initDouble(W, P);
