@@ -11,7 +11,7 @@ import { makeBoat } from './mounts.js';
 import * as T from './talk.js';
 import { toast, banner, fade, wait, openPanel, closePanel, addCoins, rich } from './ui.js';
 import { SFX, music } from './audio.js';
-import { HOOK, addScripts, fundQuest, fundOf, fundAdd } from './quests.js';
+import { HOOK, addScripts, fundQuest, fundOf, fundAdd, cast } from './quests.js';
 import { HOOKS as JOBHOOKS } from './jobs.js';
 
 let E, W, P, CHAT;
@@ -271,10 +271,12 @@ async function barnNight() {
   await say('barnaby', 'There she stands. Fresh timber, a proper roof, not one single drip. Built in a day by half of Spell Town.');
   await say('ladle', 'Smells of pine and carrots. The two best smells.');
   await say('juniper', 'It is SNOWING! Clover, look! It is snowing on you!');
-  await say('barnaby', 'Right then. In you go, my lovelies. One at a time.');
+  await say('barnaby', 'One thing left. It wants a light on inside. Would you do the honours, $NAME?');
+  await cast({ spell: 3, title: '🏮 Light the barn', scene: 'Spell the words to warm every lantern in the new barn.', quit: false });
   // the barn comes alight
   let k = 0; every(dt => { k = Math.min(1, k + dt * 0.8); barnLit(k); return k < 1; }); SFX.bell(); flash(door.clone().setY(3), '#ffb060', 14, 0.6);
   await wait(1200);
+  await say('barnaby', 'Right then. In you go, my lovelies. One at a time.');
   const calls = [['Bramble. Brave old Bramble. First, like always.', 0], ['Clover. Do NOT eat the door, Clover.', 1], ['Pepper and Nutmeg. Together, of course. You two never could be apart.', 2], ['And Moss. Slow and steady, Moss. There is no hurry now.', 4]];
   cam(B.L(-7, 2.6, 9), B.L(0, 1.3, 2));
   const walkIn = async i => { const p = B.ponies[i], a = B.L(0, 0, 5.5), b = B.L(0, 0, 1.2); await trot(p, a.x, a.z, 1.6); await trot(p, b.x, b.z, 1.2); p.g.visible = false;
@@ -343,6 +345,8 @@ async function saltLaunch() {
   await say('otis', 'SURPRISE! Sorry. Sorry. I mean. Surprise.', { gesture: 'raise' });
   await say('salt', 'Otis? Hester? Gilt, in his good coat? What are you all doing out on my pier?');
   await say('otis', 'Look! Look at the water, Grandpa!');
+  await say('otis', '$NAME, the knots! Undo the knots!');
+  await cast({ spell: 3, title: '🪢 Untie the sailcloth', scene: 'Three good sailor’s knots. Spell a word to undo each one.', quit: false });
   // the sailcloth comes off
   cam(V(-1.0, 2.6, 100.0), V(5.5, 0.4, 110.5)); hideBox(true); await wait(500); SFX.whoosh();
   let t = 0; every(dt => { t += dt; const k = Math.min(1, t / 1.4); H.cloth.position.set(0, 0.3 + k * 3, -k * 2); H.cloth.scale.set(0.95 * (1 - k * 0.6), 0.6 * (1 - k * 0.7), 2.0 * (1 - k * 0.5)); if (k >= 1) H.cloth.visible = false; return k < 1; });
@@ -427,8 +431,11 @@ async function wimFair() {
   // the cake
   cam(V(wx + 2.8, 1.5, wz + 2.4), V(wx + 1.0, 0.9, wz + 0.4));
   await walkNPC('marigold', wx + 1.7, wz + 0.9, 1.1); turnTo('marigold', wx, wz);
-  Wm.cake.visible = true; Wm.flames.forEach(f => { f.visible = true; }); SFX.pop();
-  await say('marigold', 'Happy birthday, Wim, love. Seven candles, and your name in my very best icing. Make a wish.');
+  Wm.cake.visible = true; Wm.flames.forEach(f => { f.visible = false; }); SFX.pop();
+  await say('marigold', 'Happy birthday, Wim, love. Your name, in my very best icing. $NAME, will you light the candles?');
+  await cast({ spell: 3, title: '🎂 Light the candles', scene: 'Seven candles for Wim. Spell the words to light them all.', quit: false });
+  Wm.flames.forEach((f, i) => setTimeout(() => { f.visible = true; }, i * 90)); await wait(700);
+  await say('marigold', 'Seven candles, love. Make a wish.');
   await say('wim', 'I have to blow ALL of them? In one go?');
   await say('pip', 'In one go. Big breath.');
   hideBox(true); await wait(700); Wm.flames.forEach((f, i) => setTimeout(() => { f.visible = false; }, i * 70));

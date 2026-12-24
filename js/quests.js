@@ -35,7 +35,7 @@ export async function startQuest(id, quiet) {
 async function advance(id) {
   const st = G.quests[id], q = QUESTS[id]; clearStep(id);
   if (stepOf(id) && stepOf(id).after) await SCRIPTS[stepOf(id).after](id);
-  st.step++; st.got = []; st.data = {};
+  st.step++; st.got = []; st.data = {}; delete st.at;
   if (st.step >= q.steps.length) return finish(id);
   SFX.bell(); save(); refresh(); await autoRun(id);
 }
@@ -70,9 +70,23 @@ export async function talkTo(npc) {
     return true; }
   return false;
 }
+// a few words to spell in the middle of things: { spell: 3, title, scene, done } to cast a charm, open something, get something
+export async function cast(o) {
+  const box = $('#talk'), on = box.classList.contains('on'), was = busy; box.classList.remove('on'); busy = true;
+  let r; try { r = await spellRound({ n: o.spell, title: o.title, scene: o.scene, quit: o.quit !== false }); } finally { busy = was; if (on) box.classList.add('on'); }
+  if (r.quit) return false;
+  SFX.heal(); burst(new THREE.Vector3(P.pos.x, P.pos.y + 1.6, P.pos.z), [o.color || '#ffe9a0', '#ffffff'], 60, 4, 1, 0.22, 0.6); if (o.done) toast(rich(o.done), 3600);
+  return true;
+}
+async function sayAll(id, lines, st) {      // false if she closed the spelling card: we pick up from the line before it next time
+  for (let i = (st && st.at) || 0; i < lines.length; i++) { const l = lines[i];
+    if (l.spell) { if (!await cast(st ? l : { ...l, quit: false })) { st.at = Math.max(0, i - 1); save(); return false; } }
+    else if (typeof l === 'string') await T.say(id, l); else await T.say(l[0], l[1], l[2] || {}); }
+  return true;
+}
 async function runTalk(qid, s) {
   await T.open(s.who);
-  for (const l of s.say) { if (typeof l === 'string') await T.say(s.who, l); else await T.say(l[0], l[1], l[2] || {}); }
+  if (!await sayAll(s.who, s.say, G.quests[qid])) { T.close(); toast(`Come back to <b>${NPCS[s.who].short}</b> whenever you are ready to spell.`); return; }
   if (s.choice) { for (;;) { const c = await T.choose(s.choice.options, s.choice.q); if (c !== s.choice.fail) break; await T.say(s.choice.failSay[0], s.choice.failSay[1]); } }
   T.close(); await advance(qid);
 }
@@ -85,7 +99,7 @@ export async function fundAdd(n, why, q) { const qid = fundQuest(q); if (!qid ||
   st.fund = (st.fund ?? s.start ?? 0) + n; save(); refresh(); const J = HOOK.jars[qid]; J && J.onFund && J.onFund(st.fund, s.goal); if (why) toast(why, 4200);
   if (st.fund >= s.goal) { await wait(900); await advance(qid); } }
 async function askFund(qid, s, id) { const A = s.ask[id], st = G.quests[qid];
-  await T.open(id); for (const l of A.say) { if (typeof l === 'string') await T.say(id, l); else await T.say(l[0], l[1], l[2] || {}); } T.close();
+  await T.open(id); await sayAll(id, A.say); T.close();
   (st.asked = st.asked || {})[id] = A.word; await fundAdd(A.give, `${NPCS[id].short} puts <b>${A.give}</b> Lumens in ${s.jar || 'the jar'}.`, qid); }
 export const HOOK = { jars: {} };
 // ---------------------------------------------------------------- presents for someone (a 'gifts' step): buy them in the shops, give them, invite friends
@@ -97,10 +111,10 @@ async function giftTalk(qid, s, id) {
   if (id === s.to) { const have = giftsLeft(qid).filter(g => (G.inv[g.item] || 0) > 0); if (!have.length) return false;
     await T.open(id);
     for (const g of have) { G.inv[g.item]--; (st.gave = st.gave || {})[g.item] = 1; SFX.buy(); toast(`🎁 You gave ${NPCS[id].short} the ${plain(ITEMS[g.item].name)}.`, 2600);
-      for (const l of g.say) { if (typeof l === 'string') await T.say(id, l); else await T.say(l[0], l[1], l[2] || {}); } }
+      await sayAll(id, g.say); }
     T.close(); save(); refresh(); await giftsDone(qid); return true; }
   const I = s.invite && s.invite[id]; if (!I || (st.asked || {})[id]) return false;
-  await T.open(id); for (const l of I) { if (typeof l === 'string') await T.say(id, l); else await T.say(l[0], l[1], l[2] || {}); } T.close();
+  await T.open(id); await sayAll(id, I); T.close();
   (st.asked = st.asked || {})[id] = 1; save(); refresh(); await giftsDone(qid); return true;
 }
 async function giftsDone(qid) { if (giftsLeft(qid).length || inviteLeft(qid).length) return; await wait(700); await advance(qid); }
@@ -182,6 +196,7 @@ export async function event(ev, data) {
 }
 
 // ---------------------------------------------------------------- things to catch
+let arriving = false, shyGo = null;   // a place just reached; a place whose spelling card she closed
 const live = {};   // qid -> [pickup objects]
 function clearStep(qid) { (live[qid] || []).forEach(p => p.removeFromParent()); delete live[qid]; }
 function spawn(qid) {
@@ -196,7 +211,8 @@ function spawn(qid) {
 }
 async function grab(qid, p) {
   const s = stepOf(qid), st = G.quests[qid];
-  if (s.spellEach) { busy = true; const r = await spellRound({ n: s.spellEach, title: '🫧 Speak a word to the Hushling', scene: 'Say it, spell it, and the lost sound flies home.', quit: true }); busy = false; if (!r.right) return; }
+  const c = s.spellEach || (s.charms && s.charms[st.got.length + 1]);     // some of them take a few words to win over
+  if (c && !await cast(c)) { p.userData.shy = true; toast('Step back, then try again whenever you are ready.'); return; }
   st.got.push(p.userData.i); p.removeFromParent(); SFX.coin(); burst(p.position, s.color || '#ffd977', 50, 5, 0.9, 0.35, 1);
   const total = (s.alphabet ? LETTERS : s.places || s.spots).length;
   toast(s.alphabet ? `Found the letter <b>${String.fromCharCode(65 + p.userData.i)}</b>! (${st.got.length} of 26)` : s.deliver ? `Delivered! (${st.got.length} of ${total})` : `${st.got.length} of ${total}`);
@@ -212,16 +228,19 @@ export function update(dt, t) {
   for (const qid of active()) { const s = stepOf(qid); if (!s || s.t !== 'collect') continue; if (!live[qid]) spawn(qid);
     for (const p of live[qid]) { if (!p.parent) continue;
       const dx = p.position.x - P.pos.x, dz = p.position.z - P.pos.z, d = Math.hypot(dx, dz);
-      if (s.flee && d < 10 && d > 0.01) { const sp = s.flee * (d < 4 ? 1 : 0.7); let nx = p.position.x + dx / d * sp * dt + Math.sin(t * 3 + p.userData.i) * dt * 2, nz = p.position.z + dz / d * sp * dt + Math.cos(t * 2.5 + p.userData.i) * dt * 2;
+      if (p.userData.shy && d > 4.5) p.userData.shy = false;
+      if (s.flee && !SPELL.active && d < 10 && d > 0.01) { const sp = s.flee * (d < 4 ? 1 : 0.7); let nx = p.position.x + dx / d * sp * dt + Math.sin(t * 3 + p.userData.i) * dt * 2, nz = p.position.z + dz / d * sp * dt + Math.cos(t * 2.5 + p.userData.i) * dt * 2;
         const A = s.area; if (A) { if (nx < A[0] || nx > A[2]) nx = p.position.x - dx / d * sp * dt * 0.5 + (nx < A[0] ? 1 : -1) * 0.3; if (nz < A[1] || nz > A[3]) nz = p.position.z + (nz < A[1] ? 1 : -1) * 0.3 * 2; nx = Math.min(A[2], Math.max(A[0], nx)); nz = Math.min(A[3], Math.max(A[1], nz)); }
         const q = { x: nx, z: nz }; W.collide(q, 0.6, 0); p.position.x = q.x; p.position.z = q.z; p.position.y = W.groundAt(q.x, q.z, 300) + 1.2 + (s.fly || 0) + Math.sin(t * 6) * 0.15; }
-      if (d < (s.flee ? 1.6 : 2) && Math.abs(p.position.y - (P.pos.y + 1)) < (s.fly ? 3.5 : 2.6) && !busy) grab(qid, p); }
+      if (d < (s.flee ? 1.6 : 2) && Math.abs(p.position.y - (P.pos.y + 1)) < (s.fly ? 3.5 : 2.6) && !busy && !p.userData.shy) grab(qid, p); }
     // (the clock waits while you spell a portal open)
     if (s.timer && QS(qid).timeLeft !== undefined && !SPELL.active) { const st = G.quests[qid]; st.timeLeft -= dt; if (st.timeLeft <= 0) { clearStep(qid); delete G.quests[qid]; SFX.wrong(); toast(rich(QUESTS[qid].fail || 'Out of time! Try again.'), 5000); refresh(); } }
   }
   // places to reach
-  if (!busy) for (const qid of active()) { const s = stepOf(qid); if (!s || s.t !== 'go') continue; const tg = target(qid), st = G.quests[qid];
-    if (!st.arriving && Math.hypot(tg.x - P.pos.x, tg.z - P.pos.z) < (s.r || 5)) { st.arriving = true; (async () => { busy = true; if (s.arrive) toast(rich(s.arrive), 4200); await wait(400); busy = false; st.arriving = false; await advance(qid); })(); } }
+  if (!busy) for (const qid of active()) { const s = stepOf(qid); if (!s || s.t !== 'go') continue; const tg = target(qid), away = Math.hypot(tg.x - P.pos.x, tg.z - P.pos.z);
+    if (shyGo === qid && away > (s.r || 5) + 3) shyGo = null;
+    if (!arriving && shyGo !== qid && away < (s.r || 5)) { arriving = true; (async () => { try { busy = true; if (s.cast && !await cast(s.cast)) { shyGo = qid; toast('Step back, then try again whenever you are ready.'); return; }
+      if (s.arrive) toast(rich(s.arrive), 4200); await wait(400); busy = false; await advance(qid); } finally { busy = false; arriving = false; } })(); } }
   // the tracked quest's beacon and compass
   tick -= dt; if (tick > 0) return; tick = 0.1;
   if (W.inside) { $('#compass').classList.remove('on'); if (bcnOn) { bcn.removeFromParent(); bcnOn = false; } return; }   // indoors: no compass
@@ -244,6 +263,8 @@ function compassPortal(d, tq) {
   const key = tq ? tq + QS(tq).step : ''; if (on && key !== cpKey) { cpKey = key; cpBtn.classList.remove('pulse'); void cpBtn.offsetWidth; cpBtn.classList.add('pulse');   // somewhere new to go: catch the eye
     if ((G.flags.ptlTip || 0) < 3 && G.quests.m1 && G.quests.m1.done) { G.flags.ptlTip = (G.flags.ptlTip || 0) + 1; toast('Far to go? Tap <b>🌀 Portal</b> beside the compass to get there in a few words.', 5500); } }
 }
+// is a quest you are on waiting for this person? (then talking to them comes before the shop door behind them)
+export const needs = id => active().some(q => { const s = stepOf(q); return s && ((s.t === 'talk' && s.who === id) || (s.t === 'fund' && s.ask && s.ask[id] && !(QS(q).asked || {})[id]) || (s.t === 'gifts' && (inviteLeft(q).includes(id) || (s.to === id && giftsLeft(q).some(g => G.inv[g.item] > 0))))); });
 export const targetOf = target;
 export function tracked() { const a = active(); if (G.track && a.includes(G.track)) return G.track; return a.find(id => QUESTS[id].kind === 'main') || a[0] || null; }
 export function refresh() { const tq = tracked(); const s = tq && stepOf(tq);

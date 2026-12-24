@@ -18,6 +18,7 @@ const card = $('#spell'), peekEl = $('.sp-peek'), wordEl = $('.sp-word'), barEl 
 let typed = '', handler = null;
 function handle(k) { if (!handler) return; handler(k); }
 addEventListener('keydown', e => { if (!S.active) return; if (e.metaKey || e.ctrlKey) return; const k = e.key;
+  if (e.repeat && k !== 'Backspace') { e.preventDefault(); e.stopPropagation(); return; }   // still holding a walking key when the card opened
   if (k === 'Backspace' || k === 'Enter' || k.length === 1) { e.preventDefault(); e.stopPropagation(); handle(k); } else if (k === 'Escape') { e.preventDefault(); handle('Escape'); } }, true);
 document.querySelectorAll('.sp-btn').forEach(b => b.addEventListener('click', () => handle('@' + b.dataset.a)));
 function show() { typedEl.textContent = typed; }

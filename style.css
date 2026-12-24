@@ -316,3 +316,6 @@ body.dbl #effects { top: 138px; }
 #cPortal { pointer-events: auto; }
 @media (max-width: 1180px) { #compass { left: auto; right: max(16px, env(safe-area-inset-right)); top: calc(max(14px, env(safe-area-inset-top)) + 56px); transform: none; } }
 @media (max-width: 1180px) { body.touch #compass { right: calc(max(14px, env(safe-area-inset-right)) + 76px); } }
+/* the pocket slots move up a row when there is no room for them beside the main buttons */
+@media (max-width: 1240px) { body:not(.touch) #hotbar { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); } }
+@media (max-width: 860px) { body.touch #hotbar { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 214px); } }

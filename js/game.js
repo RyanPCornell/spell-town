@@ -96,7 +96,7 @@ export function update(dt, t) {
   scan -= dt; if (scan > 0) return; scan = 0.12;
   if (SPELL.active || T.T.on || D.on || P.locked || panelOpen()) { $('#prompt').classList.remove('on'); cand = null; return; }
   const list = [];
-  const n = nearestNPC(3.2); if (n) list.push({ d: Math.hypot(n.x - P.pos.x, n.z - P.pos.z) - 0.6, label: `Talk to ${n.short}`, icon: '💬', run: () => talk(n) });
+  const n = nearestNPC(3.2); if (n) list.push({ d: Math.hypot(n.x - P.pos.x, n.z - P.pos.z) - (Q.needs(n.id) ? 2 : 0.6), label: `Talk to ${n.short}`, icon: '💬', run: () => talk(n) });
   for (const d of W.doors) { const dd = Math.hypot(d.x - P.pos.x, d.z - P.pos.z); if (dd < 2.8 && Math.abs(W.groundAt(d.x, d.z, P.pos.y + 1) - P.pos.y) < 2) list.push({ d: dd, label: doorLabel(d), icon: d.icon || '🚪', run: () => door(d) }); }
   for (const s of Q.spots()) list.push(s);
   for (const s of GAMES.spots()) list.push(s);

@@ -56,7 +56,7 @@ export function setPadMode(on) { document.body.classList.toggle('arrows', !!on);
   document.querySelectorAll('#dpad button').forEach(b => {
     b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} held.set(e.pointerId, b.dataset.d); b.classList.add('on'); sum(); });
     const up = e => { if (!held.has(e.pointerId)) return; held.delete(e.pointerId); if (![...held.values()].includes(b.dataset.d)) b.classList.remove('on'); sum(); };
-    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault());
+    addEventListener('pointerup', up); addEventListener('pointercancel', up); b.addEventListener('contextmenu', e => e.preventDefault());
   });
   addEventListener('blur', () => { held.clear(); sum(); document.querySelectorAll('#dpad .on').forEach(b => b.classList.remove('on')); });
 }
@@ -68,5 +68,5 @@ export const stick = { x: 0, y: 0, on: false };
   const move = e => { if (e.pointerId !== id) return; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy), m = 55; if (d > m) { dx *= m / d; dy *= m / d; } k.style.transform = `translate(${dx}px,${dy}px)`; stick.x = dx / m; stick.y = dy / m; };
   s.addEventListener('pointermove', move);
   const up = e => { if (e.pointerId !== id) return; id = null; k.style.transform = ''; stick.x = stick.y = 0; stick.on = false; };
-  s.addEventListener('pointerup', up); s.addEventListener('pointercancel', up);
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);   // (on the window: a spelling card can hide the stick mid-press)
 }

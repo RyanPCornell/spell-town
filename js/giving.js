@@ -9,7 +9,7 @@ import { NPCS, NPCOPT, moveNPC, showNPC, ensureNPC, walkNPC, npcRoot } from './n
 import * as T from './talk.js';
 import { $, rich, toast, banner, fade, wait, openPanel, closePanel, addCoins, refreshHUD } from './ui.js';
 import { SFX, music } from './audio.js';
-import { HOOK, addScripts, fundQuest, fundOf, fundAdd } from './quests.js';
+import { HOOK, addScripts, fundQuest, fundOf, fundAdd, cast } from './quests.js';
 import { HOOKS as JOBHOOKS } from './jobs.js';
 import { give } from './shop.js';
 
@@ -238,7 +238,8 @@ async function hazelNight() {
   await say('hazel', 'Oh. Oh, my. Odalys? Bartholomew? Whatever are you all doing out here in the dark?');
   cam(1.5, 2.0, d / 2 + 1.0, -1.5, 1.5, 10);
   await say('mayor', 'Hazel. We came to say something we should have said a long time ago.');
-  await say('mayor', 'Now, everyone!');
+  await say('mayor', 'Now, everyone! $NAME, will you give us the words?');
+  await cast({ spell: 3, title: '🏮 Light the lanterns', scene: 'Spell the words Miss Hazel taught them all, and wake the lanterns.', quit: false });
   // the lanterns light, a wave rolling down the street from the schoolroom
   const box = document.querySelector('#talk'); box.style.opacity = 0;
   cam(0, 5.5, 2.5, 0, 0.8, 13);
