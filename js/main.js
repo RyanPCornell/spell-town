@@ -13,8 +13,10 @@ import { music, ac } from './audio.js';
 import { S as SPELL } from './spell.js';
 import * as GAME from './game.js';
 import { loadSculptCache } from './sculpt.js';
+import { checkFirst, startCloud, findSpeller } from './cloud.js';
 
 load(); initWords();
+const cloudReady = checkFirst().catch(() => 0);
 const sculptReady = loadSculptCache().catch(() => 0);
 const E = makeEngine($('#c'));
 window.__E = E;
@@ -34,7 +36,7 @@ music.cue('theme');
 
 async function begin(isNew) {
   if (isNew) { wipe(); initWords(); }
-  if (!G.look) { titleCam = false; await runCreator(E, W); }
+  if (!G.look || G.flags.mirror) { titleCam = false; await runCreator(E, W); }   // mirror: a new look for the same speller
   await fade(true); titleCam = false;
   await sculptReady;
   const av = await makeAvatar(G.look); av.userData.look = Object.assign({}, G.look);
@@ -44,12 +46,16 @@ async function begin(isNew) {
   $('#hud').classList.remove('hide'); refreshHUD();
   E.onUpdate((dt, t) => { W.update(dt, t, P.pos); P.update(dt, t); GAME.update(dt, t); });
   await fade(false);
+  startCloud();
   GAME.afterStart();
 }
 const title = $('#title'), btns = $('.ti-btns');
-if (hasSave()) btns.innerHTML = `<button class="btn" id="tContinue">Continue as ${G.name}</button><button class="btn ghost" id="tNew">New Speller</button>`;
-else btns.innerHTML = `<button class="btn" id="tNew">Begin</button>`;
+await cloudReady;
+const find = '<button class="btn ghost" id="tFind">Find my speller</button>';
+if (hasSave()) btns.innerHTML = `<button class="btn" id="tContinue">Continue as ${G.name}</button><button class="btn ghost" id="tNew">New Speller</button>${find}`;
+else btns.innerHTML = `<button class="btn" id="tNew">Begin</button>${find}`;
 title.classList.remove('hide');
 const go = async isNew => { title.classList.add('gone'); try { await begin(isNew); window.__started = true; } catch (e) { console.error(e); window.__crash && window.__crash('Spell Town could not start.', e); } };
 $('#tContinue') && ($('#tContinue').onclick = () => go(false));
-$('#tNew').onclick = async () => { if (hasSave() && !confirm('Start a brand-new speller? Your saved game will be erased.')) return; go(true); };
+$('#tFind').onclick = async () => { if (await findSpeller()) go(false); };
+$('#tNew').onclick = async () => { if (hasSave() && !confirm('Start a brand-new speller? ' + G.name + ' will be put away. You can come back with Find my speller.')) return; go(true); };

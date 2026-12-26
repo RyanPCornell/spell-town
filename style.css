@@ -320,3 +320,11 @@ body.dbl #effects { top: 138px; }
 @media (max-width: 1240px) { body:not(.touch) #hotbar { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 74px); } }
 @media (max-width: 860px) { body.touch #hotbar { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 214px); } }
 .quest.locked { opacity: .72; cursor: default; border-style: dashed; }
+/* save code cards: above the title, the panels and the town */
+.cv { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: rgba(5,4,14,.72); padding: 16px; overflow: auto; }
+.cv-in { width: min(620px, 100%); background: linear-gradient(#251a44, #140e28); color: var(--parch); border-radius: 22px; padding: 26px 28px; text-align: center; box-shadow: 0 0 0 1px rgba(240,203,114,.6) inset, 0 20px 70px rgba(0,0,0,.6); font: 400 20px/1.45 'EB Garamond', serif; }
+.cv h2 { font: 700 28px Cinzel, serif; color: var(--gold); margin: 0 0 10px; } .cv h3 { font: 700 17px Cinzel, serif; color: var(--gold); margin: 18px 0 0; }
+.cv-b { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 18px; } .cv-b small { display: block; font: 400 15px 'EB Garamond', serif; letter-spacing: 0; margin-top: 3px; }
+.cv-code { font: 700 clamp(22px, 5vw, 32px) Cinzel, serif; color: #8fdcff; margin-top: 16px; user-select: all; -webkit-user-select: all; } .cv-code.sm { font-size: 19px; margin: 0; }
+.cv-row { display: flex; gap: 10px; margin-top: 14px; } .cv-row input { flex: 1; min-width: 0; font: 600 21px 'EB Garamond', serif; padding: 11px 16px; border-radius: 12px; border: 1px solid #e8c46a; background: #1a1230; color: #fff; }
+.cv-msg { min-height: 1.4em; margin-top: 8px; color: #ffcf9a; font-size: 18px; }

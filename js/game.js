@@ -25,6 +25,7 @@ import { initStories } from './stories.js';
 import { initRooms, enterRoom, leaveRoom, roomSpots, hasRoom, IN as ROOM } from './interior.js';
 import { moveNPC, ensureNPC } from './npcs.js';
 import { initPortal, openPortal } from './portal.js';
+import { savePanel, saveFile, showCodeOnce } from './cloud.js';
 import { initDouble, doubleId } from './double.js';
 
 let E, W, P, GAMES;
@@ -65,7 +66,7 @@ export async function afterStart() {
     await Q.startQuest('m1', true);
     toast(touch ? (G.settings.pad ? 'Hold ▲ to walk, ◀ ▶ to turn, swipe to look around. Tap ✦ to talk.' : 'Move with the stick, swipe to look around. Tap ✦ to talk.') : '<b>WASD</b> to move, drag to look, <b>Space</b> to jump, <b>Shift</b> to run, <b>E</b> to talk.', 7000);
   } else { music.cue('journey'); toast(`Welcome back, ${G.name}!`); }
-  Q.refresh();
+  Q.refresh(); showCodeOnce();
 }
 
 // ---------------------------------------------------------------- music for the place you are in
@@ -220,7 +221,7 @@ function home() {
       <span class="pill">⭐ ${G.stats.stars || 0} stars named</span><span class="pill">💰 ${G.stats.earned || 0} Lumens earned</span>${G.flags.hero ? '<span class="pill">🏅 Hero of Spell Town</span>' : ''}</div>
     ${G.fishbook ? `<h3>Fish Book</h3><div class="words">${Object.entries(G.fishbook).map(([k, v]) => `<span class="w got">${rich(k)} ×${v}</span>`).join('')}</div>` : ''}`);
   body.querySelector('#hmRest').onclick = () => { closePanel(); P.effect('cozy', 120, 'Well rested'); SFX.heal(); toast('You rest by the fire. Your game is saved.'); save(true); };
-  body.querySelector('#hmLook').onclick = async () => { const c = await ask('Change everything?', 'The mirror will let you choose a whole new look. Your Lumens, things and words are all kept.', ['Yes, open the mirror', 'Never mind']); if (c === 0) { G.look = null; save(true); location.reload(); } };
+  body.querySelector('#hmLook').onclick = async () => { const c = await ask('Change everything?', 'The mirror will let you choose a whole new look. Your Lumens, things and words are all kept.', ['Yes, open the mirror', 'Never mind']); if (c === 0) { G.flags.mirror = 1; save(true); location.reload(); } };
   const sw = (id, key) => body.querySelectorAll(`#${id} button`).forEach(b => b.onclick = () => { G.look[key] = b.dataset.c; P.avatar.userData.look[key] = b.dataset.c; applyLook(P.avatar, Object.assign({}, P.avatar.userData.look)); redress(); body.querySelectorAll(`#${id} button`).forEach(x => x.classList.toggle('on', x === b)); save(); SFX.pop(); });
   sw('hmHair', 'hair'); sw('hmEyes', 'eyes');
 }
@@ -274,9 +275,11 @@ function openSettings() {
     <div class="set"><span>Sound effects</span>${seg('sfx', [[1, 'On'], [0, 'Off']])}</div>
     <div class="set"><span>Glow effects</span>${seg('quality', [[1, 'On'], [0, 'Off (faster)']])}</div>
     ${touch ? `<div class="set"><span>Moving on a touch screen</span>${seg('pad', [[1, 'Arrow buttons'], [0, 'Joystick']])}</div>` : ''}
+    ${savePanel()}
     <h3>Controls</h3><p class="sub">${touch ? (S.pad ? 'Hold ▲ to walk forward and ▼ to walk back; ◀ and ▶ turn you around (hold ▲ and ◀ together to curve). ' : 'Left stick to move. ') + 'Drag anywhere to look, pinch to zoom. ✦ talks and uses things. ⤒ jumps (and flies up). On a flying ride, ▲ and ▼ go up and down.' : 'WASD or arrows to move · drag to look · scroll to zoom · Space jump / fly up · C fly down · Shift run · E talk / use · R hop off a ride · 1-6 hotbar · M map · B bag · Q quests · T words'}</p>
     <div class="row2" style="margin-top:18px"><button class="btn ghost" id="stNew">Start a brand-new game</button></div>`);
   b.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(x => x.onclick = () => { const k = s.dataset.k; S[k] = +x.dataset.v; s.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); save();
     if (k === 'music') music.setOn(!!S.music); if (k === 'quality') { E.bloom.enabled = !!S.quality; E.Q.bloom = !!S.quality; } if (k === 'voice' && S.voice) speak('Spell Town'); if (k === 'pad') setPadMode(S.pad); }));
-  b.querySelector('#stNew').onclick = async () => { const c = await ask('Start over?', `This erases ${G.name}’s whole game: every Lumen, every item, every spelled word. It cannot be undone.`, ['Erase and start over', 'Keep my game']); if (c === 0) { wipe(); location.reload(); } };
+  b.querySelector('#stFile').onclick = saveFile;
+  b.querySelector('#stNew').onclick = async () => { const c = await ask('Start a new speller?', `A brand-new speller starts with nothing. ${G.name} will be put away, and you can come back with Find my speller on the first screen.`, ['Start a new speller', 'Keep playing']); if (c === 0) { wipe(); location.reload(); } };
 }

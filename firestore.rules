@@ -1,0 +1,8 @@
+// Spell Town's block, to sit alongside the rules already in the connections-47aac project.
+// A save can only be opened by its exact code: nobody can list them, and nobody can delete them.
+match /spelltown/{code} {
+  allow get: if true;
+  allow create, update: if code.matches('^[a-z]+-[a-z]+-[a-z]+-[0-9][0-9]$')
+    && request.resource.data.keys().hasOnly(['data', 'n', 'device', 'saved'])
+    && request.resource.data.data is string && request.resource.data.data.size() < 200000;
+}

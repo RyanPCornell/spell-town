@@ -34,7 +34,7 @@ export function runCreator(E, W) {
     $('#creator').classList.add('on'); $('#loading').classList.add('gone');
     await loadBase();
     $('#crGo').onclick = () => {
-      G.name = name.trim().replace(/\s+/g, ' ').slice(0, 16); G.look = Object.assign({}, look); save(true);
+      G.name = name.trim().replace(/\s+/g, ' ').slice(0, 16); G.look = Object.assign({}, look); delete G.flags.mirror; save(true);
       SFX.levelup(); $('#creator').classList.remove('on'); E.offUpdate(tick);
       if (model) { model.removeFromParent(); model.dispose(); } stage.removeFromParent();
       done();
