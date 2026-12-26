@@ -20,7 +20,8 @@ export function initQuests(e, w, p, games) { E = e; W = w; P = p; GAMES = games;
 
 const QS = id => G.quests[id] || {};
 export const active = () => Object.keys(QUESTS).filter(id => G.quests[id] && !G.quests[id].done);
-const reqOK = q => (q.req || []).every(r => QS(r).done);
+// a chapter must be finished, except that the first side quests open as soon as you have met the Mayor
+const reqOK = q => (q.req || []).every(r => QS(r).done || (q.kind === 'side' && r === 'm1' && QS('m1').step >= 1));
 export const available = () => Object.keys(QUESTS).filter(id => !G.quests[id] && reqOK(QUESTS[id]));
 const stepOf = id => QUESTS[id].steps[QS(id).step];
 
@@ -62,11 +63,13 @@ export async function talkTo(npc) {
   for (const qid of active()) { const s = stepOf(qid); if (s && s.t === 'fund' && s.ask && s.ask[id] && !(QS(qid).asked || {})[id]) { await askFund(qid, s, id); return true; } }
   for (const qid of active()) { const s = stepOf(qid); if (s && s.t === 'gifts' && await giftTalk(qid, s, id)) return true; }
   // a quest to offer
-  for (const qid of available()) { const q = QUESTS[qid]; if (q.giver !== id) continue;
+  // (someone with two quests: the one you said "maybe later" to goes to the back of the line)
+  const said = G.flags.later || {}, offers = available().filter(q => QUESTS[q].giver === id).sort((a, b) => (QUESTS[b].kind === 'main') - (QUESTS[a].kind === 'main') || (said[a] || 0) - (said[b] || 0));
+  for (const qid of offers) { const q = QUESTS[qid];
     if (q.kind === 'main') { await startQuest(qid); const s = stepOf(qid); if (s && s.t === 'talk' && s.who === id) await runTalk(qid, s); return true; }
     await T.open(npc); for (const l of q.offer) Array.isArray(l) ? await T.say(l[0], l[1]) : await T.say(id, l);
     const c = await T.choose(['Yes, I’ll help!', 'Maybe later']); T.close();
-    if (c === 0) await startQuest(qid); else toast(`${NPCS[id].short} will ask again later.`);
+    if (c === 0) await startQuest(qid); else { G.flags.later = { ...said, [qid]: (said[qid] || 0) + 1 }; save(); toast(offers.length > 1 ? `${NPCS[id].short} has something else to ask, too. Talk again to hear it.` : `${NPCS[id].short} will ask again later.`); }
     return true; }
   return false;
 }
@@ -283,6 +286,11 @@ function markers() {
 }
 
 // ---------------------------------------------------------------- the quest log
+const lockedRows = () => {                         // what is still to come, and what opens it
+  const L = Object.keys(QUESTS).filter(id => !G.quests[id] && !reqOK(QUESTS[id])), next = L.find(id => QUESTS[id].kind === 'main'), start = L.filter(id => QUESTS[id].kind === 'side' && QUESTS[id].req.includes('m1'));
+  const row = (icon, name, how) => `<div class="quest locked"><div class="qt">${icon} ${name}</div><div class="qs">${how}</div></div>`;
+  return (start.length ? row('🔒', `${start.length} quests around town`, 'Say hello to <b>Mayor Pennyworth</b> in Lantern Square, and people all over town will start asking for your help.') : '')
+    + L.filter(id => id === next || (QUESTS[id].kind === 'side' && !start.includes(id))).map(id => row('🔒', QUESTS[id].name, `Opens when you finish the chapter <b>${QUESTS[QUESTS[id].req.find(q => !QS(q).done)].name}</b>.`)).join(''); };
 export function openLog() {
   const act = active(), av = available(), done = Object.keys(G.quests).filter(id => G.quests[id].done);
   const row = (id, kind) => { const q = QUESTS[id], s = kind === 'active' && stepOf(id);
@@ -291,6 +299,7 @@ export function openLog() {
   const b = openPanel(`<h2>Quests</h2><div class="sub">Tap a quest to follow it with the compass, or tap 🌀 to open a portal straight there.</div>
     <h3>Doing now</h3>${act.length ? act.map(id => row(id, 'active')).join('') : '<p class="sub">Nothing right now.</p>'}
     ${av.length ? `<h3>People who need you</h3>${av.map(id => row(id, 'avail')).join('')}` : ''}
+    ${lockedRows() ? `<h3>Coming later</h3>${lockedRows()}` : ''}
     ${done.length ? `<h3>Finished (${done.length})</h3>${done.map(id => row(id, 'done')).join('')}` : ''}`);
   b.querySelectorAll('.ptlgo').forEach(e => e.onclick = ev => { ev.stopPropagation(); const id = e.dataset.q, d = e.dataset.k === 'giver' ? person(QUESTS[id].giver) : stopsOf(id)[+e.dataset.k]; if (act.includes(id)) { G.track = id; save(); refresh(); } closePanel(); PT.openPortalTo(d); });
   b.querySelectorAll('.quest').forEach(e => e.onclick = () => { const id = e.dataset.id; if (act.includes(id)) { G.track = id; save(); refresh(); closePanel(); toast(`Following: <b>${QUESTS[id].name}</b>`); } else if (av.includes(id)) { G.trackNpc = QUESTS[id].giver; closePanel(); toast(`Find <b>${NPCS[QUESTS[id].giver].short}</b>: look for the gold !`); } });
