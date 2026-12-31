@@ -35,6 +35,10 @@ export const SFX = {
   bell() { [0, 1.2, 2.4].forEach(t => { tone(392, t, 3, 'sine', 0.12); tone(784, t, 2, 'sine', 0.05); tone(1175, t, 1.2, 'sine', 0.03); }); },
   hoot() { tone(420, 0, 0.3, 'sine', 0.06, 380); tone(400, 0.4, 0.5, 'sine', 0.06, 360); },
   neigh() { tone(700, 0, 0.6, 'sawtooth', 0.03, 400); tone(900, 0.1, 0.4, 'sawtooth', 0.02, 500); },
+  horn() { [[196, 0, 0.9], [294, 0.75, 1.5]].forEach(([f, t, d]) => { tone(f, t, d, 'sawtooth', 0.045); tone(f, t, d, 'triangle', 0.1); tone(f * 2, t, d, 'sine', 0.03); }); },
+  hiss() { noise(0, 0.9, 0.16, 5200, 2600, 0.8); noise(0.12, 0.5, 0.08, 1400, 500, 2); for (let k = 0; k < 9; k++) noise(0.1 + k * 0.055, 0.03, 0.09, 2400 + (k % 3) * 500, 1200, 4); },
+  skitter() { for (let k = 0; k < 16; k++) noise(k * 0.05 + (k % 3) * 0.012, 0.025, 0.07, 1500 + (k % 4) * 350, 700, 5); },
+  snap(n = 0) { tone(1900 - n * 40, 0, 0.12, 'triangle', 0.07, 500); tone(2600, 0.02, 0.5, 'sine', 0.03, 3200); },
   roar() { noise(0, 1.2, 0.25, 200, 80, 0.6); tone(90, 0, 1.2, 'sawtooth', 0.07, 55); },
 };
 // a sound that cannot play must never stop the game

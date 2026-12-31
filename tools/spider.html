@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Spider viewer (test page)</title><style>body{margin:0;overflow:hidden;background:#111}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { makeEngine } from '../js/engine.js'; import { makeSpider } from '../js/spider.js';
+const E = makeEngine(document.querySelector('#c')); E.scene.background = new THREE.Color('#1c1a30'); E.scene.add(new THREE.HemisphereLight('#a8b0e0', '#2a2430', 1.4));
+const d = new THREE.DirectionalLight('#dfe4ff', 2.2); d.position.set(4, 8, 5); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); E.scene.add(d);
+const r = new THREE.PointLight('#ff9a50', 30, 14); r.position.set(-4, 2, -3); E.scene.add(r);
+const f = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#2a3a34' })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; E.scene.add(f);
+const q = new URLSearchParams(location.search), t0 = performance.now(), s = makeSpider({ skin: q.get('skin') || 'dusk' }); s.place(0, 0, 0); E.scene.add(s.root); window.s = s; window.E = E; window.ms = performance.now() - t0;
+window.cam = (x, y, z, ty = 1) => { E.camera.position.set(x, y, z); E.camera.lookAt(0, ty, 0); }; cam(4, 2.4, 5.5); E.onUpdate((dt, t) => s.tick(dt, t));
+</script>

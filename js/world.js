@@ -641,7 +641,11 @@ function nature(root, W, tick, occupied) {
     for (let i = 0; i < n; i++) { let x, z; do { x = -140 - R() * 200; z = -150 + R() * 300; } while (Math.hypot(x + 222, z + 8) < 14); const y = terrainH(x, z), s = 0.6 + R() * 1.8; m4.compose(new THREE.Vector3(x, y, z), q.identity(), new THREE.Vector3(s, s, s)); sm.setMatrixAt(i, m4); capm.setMatrixAt(i, m4); const cc = MC[i % 3]; capm.setColorAt(i, cc); if (i % 2 === 0) { gp.push(x, y + 0.6 * s, z); gc.push(cc.r, cc.g, cc.b); } }
     root.add(sm, capm);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(gp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(gc, 3));
-    root.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 3.2, map: K.glowTex(), vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }))); }
+    root.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 3.2, map: K.glowTex(), vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending })));
+    // take the mushrooms away from a spot for a while (a spider's nest); returns how to put them back
+    W.sweep = (x, z, r) => { const kept = [], M = new THREE.Matrix4(), far = new THREE.Matrix4().makeTranslation(0, -500, 0), gy = g.attributes.position, up = () => { sm.instanceMatrix.needsUpdate = capm.instanceMatrix.needsUpdate = gy.needsUpdate = true; };
+      for (let i = 0; i < n; i++) { sm.getMatrixAt(i, M); const e = M.elements; if (e[13] < -400 || Math.hypot(e[12] - x, e[14] - z) > r) continue; const k = i % 2 === 0 ? i / 2 : -1; kept.push([i, M.clone(), k, k < 0 ? 0 : gy.getY(k)]); sm.setMatrixAt(i, far); capm.setMatrixAt(i, far); if (k >= 0) gy.setY(k, -500); }
+      up(); return () => { for (const [i, m, k, y] of kept) { sm.setMatrixAt(i, m); capm.setMatrixAt(i, m); if (k >= 0) gy.setY(k, y); } up(); }; }; }
   // Fenna's great tree in the Moonwood
   { const x = -222, z = -8, y = terrainH(x, z), g = new THREE.Group(); g.position.set(x, y, z); root.add(g);
     const bark = new THREE.MeshStandardMaterial({ color: '#4a3a4a', roughness: 0.9 });

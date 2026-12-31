@@ -127,6 +127,7 @@ export function updateNPCs(dt, t) {
     // face you when you come close, otherwise their own way
     if (!n.walkTo && !n.sit) { if (!NPCOPT.scene && (n.talking || d < 4.5)) turn(n, Math.atan2(P.pos.x - n.x, P.pos.z - n.z), dt); else turn(n, n.home[2], dt * 0.5); }
     A.look = 0; if (n.sit !== undefined) A.sit = n.sit ? 1 : 0;
+    if (n.held) { const l = root.userData.label; if (l) l.visible = false; continue; }   // somebody else is moving them (wrapped up in a web)
     root.position.set(n.x, W.groundAt(n.x, n.z, root.position.y + 1.2), n.z); root.rotation.y = n.ry;
     const lab = root.userData.label; if (lab) lab.visible = !n.talking && !NPCOPT.scene; if (lab) lab.material.opacity += (((d < 12 && !n.talking) ? 1 : 0) - lab.material.opacity) * Math.min(1, dt * 4);
     if (d < 45) root.tick(dt, t); else if ((t * 10 | 0) % 4 === 0) root.tick(dt * 4, t);

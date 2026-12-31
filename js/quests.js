@@ -19,6 +19,9 @@ let E, W, P, GAMES = {};
 export function initQuests(e, w, p, games) { E = e; W = w; P = p; GAMES = games; G.quests = G.quests || {}; for (const id in G.flags.lit || {}) litIsland(id); if (G.flags.lighthouse) W.lighthouseBoost && W.lighthouseBoost(); if (QS('m8').done) moveNPC('morwenna', -20, -20, 0.8, false), NPCS.morwenna.hidden = false, NPCS.morwenna.title = 'Keeper of Words'; }
 
 const QS = id => G.quests[id] || {};
+// everything waits while you are away on a rescue with the Lantern Watch: no compass, no pickups, no clocks
+let paused = null;
+export function pause(text) { paused = text || null; if (paused) { $('#compass').classList.remove('on'); if (bcnOn) { bcn.removeFromParent(); bcnOn = false; } } refresh(); }
 export const active = () => Object.keys(QUESTS).filter(id => G.quests[id] && !G.quests[id].done);
 // a chapter must be finished, except that the first side quests open as soon as you have met the Mayor
 const reqOK = q => (q.req || []).every(r => QS(r).done || (q.kind === 'side' && r === 'm1' && QS('m1').step >= 1));
@@ -162,7 +165,7 @@ const ptlButton = (d, k, id) => { const n = PT.tripWords ? PT.tripWords(d) : 0; 
 
 // spots you can interact with right now (shown by the action prompt)
 export function spots() {
-  const out = [];
+  const out = []; if (paused) return out;
   for (const qid of active()) { const s = stepOf(qid); if (!s) continue; const tg = target(qid); if (!tg) continue;
     const d = Math.hypot(tg.x - P.pos.x, tg.z - P.pos.z), r = s.r || 6, high = tg.y === undefined || P.pos.y > tg.y - 4;
     if (s.t === 'spell' && d < r && high) out.push({ d, label: plainStep(s.title || 'Spell'), icon: '✒️', run: () => doStep(qid) });
@@ -227,6 +230,7 @@ async function grab(qid, p) {
 const bcn = beacon('#ffd977', 40); let bcnOn = false, tick = 0;
 const v3 = new THREE.Vector3();
 export function update(dt, t) {
+  if (paused) return;
   // pickups: spawn, flee, catch
   for (const qid of active()) { const s = stepOf(qid); if (!s || s.t !== 'collect') continue; if (!live[qid]) spawn(qid);
     for (const p of live[qid]) { if (!p.parent) continue;
@@ -270,7 +274,7 @@ function compassPortal(d, tq) {
 export const needs = id => active().some(q => { const s = stepOf(q); return s && ((s.t === 'talk' && s.who === id) || (s.t === 'fund' && s.ask && s.ask[id] && !(QS(q).asked || {})[id]) || (s.t === 'gifts' && (inviteLeft(q).includes(id) || (s.to === id && giftsLeft(q).some(g => G.inv[g.item] > 0))))); });
 export const targetOf = target;
 export function tracked() { const a = active(); if (G.track && a.includes(G.track)) return G.track; return a.find(id => QUESTS[id].kind === 'main') || a[0] || null; }
-export function refresh() { const tq = tracked(); const s = tq && stepOf(tq);
+export function refresh() { if (paused) { setObjective(paused); return; } const tq = tracked(); const s = tq && stepOf(tq);
   if (s) { let txt = s.text; if (s.t === 'collect') { const total = (s.alphabet ? LETTERS : s.places || s.spots).length; txt += ` (${(QS(tq).got || []).length}/${total})`; } if (s.t === 'event' && s.count > 1) txt += ` (${QS(tq).n || 0}/${s.count})`; if (s.t === 'fund') txt += ` (${fundOf(tq).have}/${s.goal} Lumens)`; if (s.t === 'gifts') { const g = giftsOf(tq); txt += ` (presents ${Object.keys(g.gave).length}/${s.gifts.length} · friends ${Object.keys(g.asked).length}/${Object.keys(s.invite || {}).length})`; } if (s.t === 'ladder') txt += ` (${QS(tq).rung || 0}/5)`; setObjective(txt); }
   else { const av = available(); setObjective(av.length ? `Look for people with a gold *!* over their heads` : ''); } }
 
@@ -297,7 +301,7 @@ export function openLog() {
     return `<div class="quest ${G.track === id || (kind === 'active' && tracked() === id) ? 'track' : ''}" data-id="${id}"><div class="qt">${q.kind === 'main' ? '📜' : '✦'} ${q.name}${kind === 'done' ? ' ✓' : ''}</div>
       <div class="qs">${kind === 'active' ? rich(s ? s.text : '') + `<div class="ptlrow">${stopsOf(id).map((d, k) => ptlButton(d, k, id)).join('')}</div>` : kind === 'avail' ? `Talk to <b>${NPCS[q.giver].short}</b> ${QUESTS[id].kind === 'main' ? '(the story continues!)' : ''}<div class="ptlrow">${ptlButton(person(q.giver), 'giver', id)}</div>` : rich(q.blurb)}</div></div>`; };
   const b = openPanel(`<h2>Quests</h2><div class="sub">Tap a quest to follow it with the compass, or tap 🌀 to open a portal straight there.</div>
-    <h3>Doing now</h3>${act.length ? act.map(id => row(id, 'active')).join('') : '<p class="sub">Nothing right now.</p>'}
+    ${HOOK.log ? HOOK.log() : ''}<h3>Doing now</h3>${act.length ? act.map(id => row(id, 'active')).join('') : '<p class="sub">Nothing right now.</p>'}
     ${av.length ? `<h3>People who need you</h3>${av.map(id => row(id, 'avail')).join('')}` : ''}
     ${lockedRows() ? `<h3>Coming later</h3>${lockedRows()}` : ''}
     ${done.length ? `<h3>Finished (${done.length})</h3>${done.map(id => row(id, 'done')).join('')}` : ''}`);

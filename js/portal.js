@@ -27,8 +27,9 @@ export function portalCheck(x, z, dest) {
   return null;
 }
 
-function canOpen() {
+function canOpen(free) {
   if (busy || SPELL.active || P.locked || document.body.classList.contains('cine')) return false;
+  if (!free && cur && cur.dest.stay) { toast('The portal of the Lantern Watch is already open. Walk into it!'); return false; }
   if (ROOM.room) { toast('Portals only open outdoors. Step outside first!'); return false; }
   if (P.flying) { toast('Land first, then open a portal. (C or ▼ to land.)'); return false; }
   if (P.mountDef && P.mountDef.water) { toast('Hop out of the boat first (R), then open a portal.'); return false; }
@@ -46,6 +47,11 @@ export async function openPortalTo(dest) {
   if (c === 0 && canOpen()) await go(dest);
 }
 
+// a portal somebody else pays for (the Lantern Watch). dest.at = the exact place to come out; onArrive / onClose tell the caller
+export async function openFree(dest) { if (!canOpen(true)) return false; busy = true; closePanel(); if (cur) shut(cur, true); try { await openAt(dest); } finally { busy = false; } return true; }
+export const portalReady = () => canOpen(true);
+export const closeAny = () => { if (cur) shut(cur, true); };
+
 async function go(dest) {
   busy = true; closePanel(); if (cur) shut(cur, true);
   const n = portalWords(dest.x, dest.z);
@@ -55,7 +61,7 @@ async function go(dest) {
 }
 
 // ---------------------------------------------------------------- where you come out
-const lv = d => d.ground ? 50 : 300;         // look for the ground from here: 50 is under the sky islands
+const lv = d => d.from ?? (d.ground ? 50 : 300);         // look for the ground from here: 50 is under the sky islands
 function free(x, z, r, y = 300) { const v = { x, z }; W.collide(v, r, W.groundAt(x, z, y)); return Math.hypot(v.x - x, v.z - z) < 0.02; }
 function nearestWall(x, z) {
   let best = null, bd = 1e9;
@@ -66,6 +72,7 @@ function nearestWall(x, z) {
   return best;
 }
 function arrival(dest) {
+  if (dest.at) return dest.at;
   const travel = Math.atan2(dest.x - P.pos.x, dest.z - P.pos.z), Y = lv(dest);
   if (wet(dest.x, dest.z, Y)) {                           // something in the water: the nearest steps, or the pier, or the lighthouse rock
     const spots = W.waterAt(dest.x, dest.z) > -0.7 ? [{ x: 0, z: 122, yaw: 0 }, { x: 97, z: 189, yaw: 0 }] : W.canalSteps;
@@ -171,7 +178,7 @@ function tick(dt, t) {
   // walking in
   const dx = P.pos.x - c.g.position.x, dz = P.pos.z - c.g.position.z;
   if (Math.hypot(dx, dz) < 0.85 && Math.abs(P.pos.y - c.g.position.y) < 2) { enter(c); return; }
-  c.life += dt; if (c.life > 150 || Math.hypot(dx, dz) > 70 || ROOM.room) { shut(c); toast('The portal closed. You can open another any time!'); }
+  c.life += dt; if ((c.life > 150 && !c.dest.stay) || Math.hypot(dx, dz) > 70 || ROOM.room) { shut(c); if (c.dest.onClose) c.dest.onClose(); else toast('The portal closed. You can open another any time!'); }
 }
 
 async function enter(c) {
@@ -180,10 +187,11 @@ async function enter(c) {
   shut(c, true); const a = c.arr;
   P.place(a.x, a.z, a.yaw, lv(c.dest)); P.cam.pitch = 0.3; P.cam.manual = 0;
   await wait(500); await fade(false);
-  const at = new THREE.Vector3(P.pos.x, P.pos.y + 1.2, P.pos.z);
-  burst(at, ['#e8d0ff', '#b48cff', '#ffffff', '#ffd977'], 50, 4, 1.0, 0.3, 1); flash(at, '#c8a0ff', 30, 0.6); SFX.heal();
-  banner(c.dest.name, 'You stepped through the Spell Portal', '#d8b8ff', 2600);
+  const at = new THREE.Vector3(P.pos.x, P.pos.y + 1.2, P.pos.z), own = !!c.dest.onArrive;
+  burst(at, ['#e8d0ff', '#b48cff', '#ffffff', '#ffd977'], 50, 4, 1.0, 0.3, 1); flash(at, '#c8a0ff', own ? 8 : 30, 0.6); SFX.heal();
+  if (!own) banner(c.dest.name, 'You stepped through the Spell Portal', '#d8b8ff', 2600);
   P.locked = false; P.save && P.save();
+  if (c.dest.onArrive) c.dest.onArrive();
 }
 
 function shut(c, quiet) {

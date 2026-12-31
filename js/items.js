@@ -315,6 +315,7 @@ add('rewards', [
   ['a_thanks', 'Lanterns of Thanks', 400, 'wear', '🏮', 'Three little paper lanterns that follow you. From the people of Starling Street.', { slot: 'aura', model: 'orbit', color: '#ffb860', hidden: true }],
   ['b_satchel', 'Postmaster’s Satchel', 200, 'wear', '👜', 'It belonged to Hollis Pell’s father. It has kept every promise but five, and now it has kept those too.', { slot: 'back', model: 'pack', color: '#8a5a30', hidden: true }],
   ['a_stardust', 'Stardust', 400, 'wear', '🌟', 'It fell off the littlest star, and it would like to stay with you.', { slot: 'aura', model: 'orbit', color: '#fff2a8', hidden: true }],
+  ['b_silverthread', 'Silverthread Cloak', 600, 'wear', '🕸️', 'Woven by the Pale Weaver herself for the speller who set her free. It glimmers like moonlight on a web.', { slot: 'back', model: 'cape', color: '#4a548a', web: true, hidden: true }],
   ['n_hero', 'Hero of Spell Town Medallion', 500, 'wear', '🏅', 'Given by the Mayor to the speller who saved Spell Town.', { slot: 'neck', model: 'medallion', color: '#ffd977', hidden: true }],
 ]);
 // tidy: remove braces for display names in the bag, but keep them for colouring

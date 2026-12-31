@@ -31,7 +31,7 @@ export const doubleId = () => { const d = G.flags.dbl; return d && d.id && d.lef
 export const payRate = id => doubleId() === id ? 2 : 1;
 export const minutesLeft = () => Math.max(1, Math.ceil(((G.flags.dbl || {}).left || 0) / 60));
 
-const quiet = () => !SPELL.active && !TALK.on && !D.on && !P.locked && !document.querySelector('#panel.on, #fade.on') && !document.body.classList.contains('cine') && !document.hidden;
+const quiet = () => !SPELL.active && !TALK.on && !D.on && !P.locked && !document.querySelector('#panel.on, #fade.on, #webCard.on') && !document.body.classList.contains('cine') && !document.hidden;
 
 export function initDouble(w, p) {
   W = w; P = p;
@@ -42,7 +42,7 @@ export function initDouble(w, p) {
 }
 
 export function tick(dt) {
-  const d = st();
+  const d = st(); if (document.body.classList.contains('rescue')) return;      // the bell waits while you are on a rescue
   if (d.id) {
     const before = d.left; d.left = Math.max(0, d.left - dt);
     if (d.left <= 0) { if (quiet()) { toast(`The bell rings: double pay at <b>${JOBS[d.id].name}</b> is over. Listen for the next announcement!`, 5000); d.last = d.id; d.id = null; d.next = between(GAP); hide(); save(); } }

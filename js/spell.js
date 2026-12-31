@@ -26,20 +26,22 @@ function show() { typedEl.textContent = typed; }
 // underline the letters that went wrong, by lining the two words up
 function diff(want, got) { const w = norm(want), g = norm(got); let out = ''; for (let i = 0; i < want.length; i++) { const ch = want[i], bad = norm(ch) !== (g[i] || ''); out += bad ? `<u>${ch}</u>` : ch; } return out; }
 
+// need: only words spelled right count, and the round goes on until there are that many (have = how many already)
 // spellRound({ n, title, scene, pay, rate (Lumens a word), art(i, ok), onWord(ok, entry, i), quit: true, stopOnMiss })
 export async function spellRound(o) {
   S.active = true; card.classList.add('on'); document.body.classList.add('spelling'); music.duck(true);
   titleEl.innerHTML = rich(o.title || 'Spell!'); sceneEl.innerHTML = o.scene ? rich(o.scene) : '';
   $('.sp-btn[data-a=quit]').style.display = o.quit === false ? 'none' : '';
   const res = { right: 0, missed: 0, quit: false, words: [] }; let streak = 0;
-  progEl.innerHTML = ''; for (let i = 0; i < o.n; i++) progEl.appendChild(el('i'));
-  for (let i = 0; i < o.n; i++) {
+  progEl.innerHTML = ''; const N = o.need || o.n, have = o.have || 0; for (let i = 0; i < N; i++) progEl.appendChild(el('i', o.need && i < have ? 'ok' : ''));
+  for (let k = 0; o.need ? have + res.right < o.need : k < o.n; k++) {
+    const i = o.need ? have + res.right : k;
     progEl.children[i].classList.add('cur');
     const entry = nextWord(); res.words.push(entry);
     const r = await oneWord(entry, o);
     progEl.children[i].classList.remove('cur');
     if (r === 'quit') { release(entry); res.quit = true; break; }
-    progEl.children[i].classList.add(r ? 'ok' : 'no');
+    if (r || !o.need) progEl.children[i].classList.add(r ? 'ok' : 'no');
     if (r) { res.right++; streak++; if (o.pay !== false) { const x = o.rate || 1; addCoins(x); if (streak % 10 === 0) { addCoins(2 * x); toast(`Ten in a row! <b>+${2 * x}</b> tip`); } } }
     else { res.missed++; streak = 0; }
     o.onWord && o.onWord(r, entry, i);
