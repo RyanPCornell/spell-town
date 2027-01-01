@@ -80,10 +80,11 @@ export const _scene = () => scene;                 // for tests
 
 export function initRescue(e, w, p, CHAT) {
   E = e; W = w; P = p; const s = st();
-  chip = el('button', '', ''); chip.id = 'webChip'; chip.title = 'Spider rescue'; $('#hudTL').appendChild(chip); chip.onclick = () => { if (s.call && quiet()) show(); };
+  chip = el('button', '', ''); chip.id = 'webChip'; chip.title = 'Spider rescue'; $('#hudTL').appendChild(chip); chip.onclick = () => { if (!quiet()) return; if (st().call) show(); else toast(`You have rescued <b>${st().saved.length} of ${CALLS.length}</b> people. Nobody needs you right now. Listen for the horn!`, 4200); };
   card = el('div', '', ''); card.id = 'webCard'; document.body.appendChild(card);
   CHAT.rowan = ['The Moonwood is peaceful at last. I still carry my lantern, though. Old habits!', 'The Weaver waves at me now. With four legs at once. It is very polite.', 'Every person you saved asks about you, $NAME. Every single one.'];
   if (s.back) { const b = s.back; P.place(b.x, b.z, b.yaw, b.y + 1.5); if (b.mount) setTimeout(() => { if (!P.mount) P.setMount(b.mount, true); G.equip.mount = b.mount; drawHotbar(); }, 1500); delete s.back; if (s.st === 'yes' && s.saved.length < NEED) s.call = 1; save(); }
+  if (s.st === 'yes' && !s.call) s.next = Math.min(s.next, 75);      // a new day, or another device: the first horn is not long in coming
   Q.HOOK.log = logRow;
   E.onUpdate(frame); let was = performance.now();
   setInterval(() => { const n = performance.now(), dt = Math.min(2, (n - was) / 1000); was = n; if (!document.hidden) tick(dt); }, 1000); draw();
@@ -173,7 +174,7 @@ function show() {
   card.querySelector('[data-go]').onclick = () => { hide(); answer(); };
 }
 function hide() { clearTimeout(cardTm); card.classList.remove('on'); }
-function draw() { const s = st(), c = s.call && on() && cur(); document.body.classList.toggle('web', !!c && !scene); if (c) chip.innerHTML = `<b>🕷️</b> ${NPCS[c.id].short} needs you!`; if (card.classList.contains('on') && !quiet()) hide(); }
+function draw() { const s = st(), me = on() && cur(), c = s.call && me, t = c ? `<b>🕷️</b> ${NPCS[c.id].short} needs you!` : `<b>🕷️</b> ${s.saved.length} of ${CALLS.length} rescued`; document.body.classList.toggle('web', !!me && !scene); chip.classList.toggle('calm', !c); if (chip.dataset.t !== t) { chip.dataset.t = t; chip.innerHTML = t; } if (card.classList.contains('on') && !quiet()) hide(); }
 function logRow() { const s = st(); if (s.st === 'new') return ''; const k = s.saved.length;
   return `<h3>The Lantern Watch</h3><div class="quest"><div class="qt">🕷️ ${s.st === 'done' ? 'The Moonwood is safe ✓' : `People rescued: ${k} of ${CALLS.length}`}</div><div class="qs">${s.st === 'done' ? 'You saved everyone, and the Pale Weaver keeps the peace.' : s.call ? `<b>${NPCS[cur().id].name}</b> is waiting for you in the Moonwood. Tap the 🕷️ button on the main screen to go.` : 'Listen for the horn. It blows whenever somebody is taken.'}${k ? `<br>Saved: ${s.saved.map(i => NPCS[i].short).join(', ')}` : ''}</div></div>`; }
 export function webSetting() { draw(); if (G.settings.web === 0) hide(); }

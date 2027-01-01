@@ -13,10 +13,11 @@ import { music, ac } from './audio.js';
 import { S as SPELL } from './spell.js';
 import * as GAME from './game.js';
 import { loadSculptCache } from './sculpt.js';
-import { checkFirst, startCloud, findSpeller } from './cloud.js';
+import { checkFirst, startCloud, findSpeller, offerUpdate } from './cloud.js';
+import { behind, renew, after } from './update.js';
 
 load(); initWords();
-const cloudReady = checkFirst().catch(() => 0);
+const cloudReady = checkFirst().catch(() => 0), newer = behind();
 const sculptReady = loadSculptCache().catch(() => 0);
 const E = makeEngine($('#c'));
 window.__E = E;
@@ -46,16 +47,20 @@ async function begin(isNew) {
   $('#hud').classList.remove('hide'); refreshHUD();
   E.onUpdate((dt, t) => { W.update(dt, t, P.pos); P.update(dt, t); GAME.update(dt, t); });
   await fade(false);
-  startCloud();
+  startCloud(); offerUpdate();
   GAME.afterStart();
 }
 const title = $('#title'), btns = $('.ti-btns');
 await cloudReady;
+if (await newer && renew(after())) await new Promise(() => {});      // an old copy of the game: fetch the new one before anything starts
 const find = '<button class="btn ghost" id="tFind">Find my speller</button>';
 if (hasSave()) btns.innerHTML = `<button class="btn" id="tContinue">Continue as ${G.name}</button><button class="btn ghost" id="tNew">New Speller</button>${find}`;
 else btns.innerHTML = `<button class="btn" id="tNew">Begin</button>${find}`;
 title.classList.remove('hide');
+// the title may have been sitting here for days: look again before starting
+const current = async then => { const b = document.querySelectorAll('.ti-btns button'); b.forEach(x => x.disabled = true); const old = await behind(3000, 300000) && renew(then); if (!old) b.forEach(x => x.disabled = false); return !old; };
 const go = async isNew => { title.classList.add('gone'); try { await begin(isNew); window.__started = true; } catch (e) { console.error(e); window.__crash && window.__crash('Spell Town could not start.', e); } };
-$('#tContinue') && ($('#tContinue').onclick = () => go(false));
-$('#tFind').onclick = async () => { if (await findSpeller()) go(false); };
-$('#tNew').onclick = async () => { if (hasSave() && !confirm('Start a brand-new speller? ' + G.name + ' will be put away. You can come back with Find my speller.')) return; go(true); };
+$('#tContinue') && ($('#tContinue').onclick = async () => { if (await current()) go(false); });
+$('#tFind').onclick = async () => { if (await current('find') && await findSpeller()) go(false); };
+$('#tNew').onclick = async () => { if (!await current()) return; if (hasSave() && !confirm('Start a brand-new speller? ' + G.name + ' will be put away. You can come back with Find my speller.')) return; go(true); };
+if (after() === 'find') $('#tFind').click();
