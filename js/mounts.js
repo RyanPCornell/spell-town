@@ -6,6 +6,7 @@ import * as CR from './creatures.js';
 import * as BE from './beasts.js';
 import * as B2 from './beasts2.js';
 import { glowTex } from './build.js';
+import { makeWyrm, blend } from './wyrm.js';
 
 const std = (c, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75 }, o));
 const add = (p, g, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
@@ -128,11 +129,18 @@ export function makeBoat() {
 function scaled(make, s, seat, fly) { const inner = make(), g = new THREE.Group(); inner.scale.setScalar(s); g.add(inner); g.seat = seat; g.inner = inner;
   g.tick = (dt, t, speed) => { const S = inner.userData.S; if (S) S.mode = g.flying ? 'fly' : speed > 0.3 ? 'walk' : 'idle'; inner.tick(dt, t); }; return g; }
 
+// Dawnwing, the youngest of Auriel's family: one of the great dragons, small enough to ride
+const REST = Object.assign({}, blend('stand', 'fly', 0), { wing: blend('stand', 'fly', 0.55).wing });      // wings held open, so you can see who is riding
+function makeDawnwing() {
+  const g = new THREE.Group(), s = 0.62; let w = null; g.seat = 2.72 * s + 0.08; makeWyrm('dawn', { lo: 1, size: s }).then(x => { w = x; g.add(w.g); }).catch(e => console.error(e));
+  g.tick = (dt, t, speed = 0) => { if (!w) return; w.S.walk = g.flying ? 0 : speed / s * 0.5; w.pose(g.flying ? 'fly' : REST, 1.8); w.tick(dt, t); }; return g;
+}
 export const MOUNTS = {
   broom: { name: 'Broomstick', make: makeBroom, speed: 13, fly: true, ceil: 70, sit: 'broom' },
   carpet: { name: 'Flying Carpet', make: makeCarpet, speed: 17, fly: true, ceil: 200 },
   cloud: { name: 'Fluffy Cloud', make: makeCloud, speed: 12, fly: true, ceil: 200 },
   hippogriff: { name: 'Hippogriff', make: () => BE.makeHippogriff(), speed: 24, fly: true, ceil: 240, run: 11, sit: 'ride' },
+  dawnwing: { name: 'Dawnwing', make: makeDawnwing, speed: 28, fly: true, ceil: 280, run: 11 },
   dragon: { name: 'Moon Dragon', make: () => B2.makeDragon({ id: 'moon', body: '#8a6ad8', belly: '#f0e0b8', accent: '#f4ead0', wing: '#c8a8ff', glow: '#b890ff', size: 1.35 }), speed: 27, fly: true, ceil: 260, run: 10 },
   whale: { name: 'Sky Puddle-Whale', make: () => { const g = B2.makeWhale({ size: 2.6 }); g.seat = 1.25; return g; }, speed: 11, fly: true, ceil: 220 },
   horse: { name: 'Horse', make: o => BE.makeHorse(o || {}), speed: 15, sit: 'ride' },

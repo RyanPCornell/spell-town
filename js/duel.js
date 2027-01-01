@@ -10,6 +10,7 @@ import { $, rich, toast, banner, fade, wait, ask } from './ui.js';
 import { SFX, music } from './audio.js';
 import { bolt, burst, flash, dome, Lamp } from './fx.js';
 import { NPCS, ensureNPC } from './npcs.js';
+import { owns } from './shop.js';
 import * as CR from './creatures.js';
 import { makeDragon as sculptDragon } from './beasts2.js';
 
@@ -134,7 +135,7 @@ export async function startDuel(foeKey, o = {}) {
   if (npc) { Object.assign(npc, { x: npc.save.x, z: npc.save.z, ry: npc.save.ry, hidden: npc.save.hidden, wander: npc.save.wander }); npc.busy = false; npc.keep = false; npc.talking = false; }
   else { foe.removeFromParent(); }
   if (o.after) P.place(o.after.x, o.after.z, o.after.yaw);
-  if (prevMount && G.inv[prevMount]) { G.equip.mount = prevMount; P.setMount(prevMount, true); }
+  if (prevMount && owns(prevMount)) { G.equip.mount = prevMount; P.setMount(prevMount, true); }
   music.cue(o.after_music || 'journey'); save();
   await fade(false);
   if (won === false && o.retry !== false) { const a = await ask('Try again?', 'Every duel can be tried again, as many times as you like. Your Lumens are safe.', ['Duel again', 'Not now']); if (a === 0) return startDuel(foeKey, o); }

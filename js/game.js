@@ -27,7 +27,9 @@ import { moveNPC, ensureNPC } from './npcs.js';
 import { initPortal, openPortal } from './portal.js';
 import { savePanel, saveFile, showCodeOnce } from './cloud.js';
 import { initDouble, doubleId } from './double.js';
+import { initRental } from './rental.js';
 import { initRescue, rescueState, webSetting } from './rescue.js';
+import { initBells, bellState, bellSetting } from './bells.js';
 
 let E, W, P, GAMES;
 export async function start(e, w, p) {
@@ -42,7 +44,7 @@ export async function start(e, w, p) {
   initRooms(E, W, P, { npc: id => NPCS[id], moveNPC, shop: id => openShop(id, it => Q.event('buy', it.id)), job: id => job(id), leave: () => goOut(), home: what => what === 'rest' ? rest() : home() });
   initPortal(E, W, P);
   initDouble(W, P);
-  initRescue(E, W, P, CHAT);
+  initRescue(E, W, P, CHAT); initBells(E, W, P, CHAT); initRental(P); $('#hudTL').appendChild($('#effects'));      // the food timers sit under everything else on that side
   if (!$('#bPortal')) $('#bMap').insertAdjacentHTML('afterend', '<button class="hb portal" id="bPortal" title="Spell Portal (P)"><span>🌀</span><small>Portal</small></button>');   // an older page from the cache
   $('#bPortal').onclick = openPortal;
   $('#bMap').onclick = openMap; $('#bBag').onclick = openBag; $('#bQuests').onclick = Q.openLog; $('#bWords').onclick = openWords; $('#bMenu').onclick = openSettings;
@@ -75,7 +77,7 @@ export async function afterStart() {
 // Shops have their own tunes, and so do the harbor, the woods and your room. Cutscenes, duels and races cue their own music,
 // so this only ever swaps between the everyday tracks.
 const SHOP_MUSIC = { bakery: 'bakery', tea: 'bakery', sweets: 'bakery', florist: 'bakery', hearth: 'bakery', tailor: 'bakery',
-  toys: 'toyshop', fireworks: 'toyshop', pets: 'toyshop', brooms: 'toyshop', nook: 'bakery',
+  toys: 'toyshop', fireworks: 'toyshop', pets: 'toyshop', brooms: 'toyshop', nook: 'bakery', rental: 'toyshop',
   library: 'library', books: 'library', gazette: 'library', post: 'library', guild: 'library',
   potions: 'potions', wands: 'potions', wonder: 'potions', hatter: 'potions', gilt: 'potions',
   tackle: 'harbor', inn: 'inn' };
@@ -154,6 +156,7 @@ const CHAT = {
   folio: ['Shh. Not because of the books. Because of the cat.', 'A spellbook is just a book that has strong opinions.'],
   tock: ['Tick, tock! Everything in here moves. Even the things that should not.', 'The Wizard’s Kriegspiel set is for playing the Gargoyle. He is very proud. Beat him anyway.'],
   plum: ['A room is not a home until it has one thing in it that makes you smile. Start there.', 'Your room at the Inkpot Inn? Oh, a toadstool lamp, I think. And cushions. Everybody needs cushions.'],
+  tabitha: ['Everything in here has been around the world and come home again. Well, around the town.', 'The Moon Dragon likes to be back by bedtime. He has never once been late.', 'Ten minutes is longer than you think, if you spend it on something silly.'],
   whisker: ['Every creature here chose its own name. The toad chose “Duchess”.', 'A pet follows you everywhere. Even into the canal, if it is the otter.'],
   zephyr: ['The trick to a broom is not to steer it. You ask it nicely.', 'Fly the Broom Race Rings in Barnaby Meadows. Twelve rings, one clock, no mercy.'],
   mirabel: ['Welcome to the Wonder Emporium! Everything here does something {miraculous}, or at least something loud.', 'The Puzzle Box? Ah. Nobody knows what is inside. I do. I am not telling.'],
@@ -276,13 +279,14 @@ function openSettings() {
     <div class="set"><span>Music</span>${seg('music', [[1, 'On'], [0, 'Off']])}</div>
     <div class="set"><span>Sound effects</span>${seg('sfx', [[1, 'On'], [0, 'Off']])}</div>
     ${rescueState() === 'yes' ? `<div class="set"><span>Spider rescues</span>${seg('web', [[1, 'On'], [0, 'Off']])}</div>` : ''}
+    ${bellState() === 'yes' ? `<div class="set"><span>Dragon rescues</span>${seg('bells', [[1, 'On'], [0, 'Off']])}</div>` : ''}
     <div class="set"><span>Glow effects</span>${seg('quality', [[1, 'On'], [0, 'Off (faster)']])}</div>
     ${touch ? `<div class="set"><span>Moving on a touch screen</span>${seg('pad', [[1, 'Arrow buttons'], [0, 'Joystick']])}</div>` : ''}
     ${savePanel()}
     <h3>Controls</h3><p class="sub">${touch ? (S.pad ? 'Hold ▲ to walk forward and ▼ to walk back; ◀ and ▶ turn you around (hold ▲ and ◀ together to curve). ' : 'Left stick to move. ') + 'Drag anywhere to look, pinch to zoom. ✦ talks and uses things. ⤒ jumps (and flies up). On a flying ride, ▲ and ▼ go up and down.' : 'WASD or arrows to move · drag to look · scroll to zoom · Space jump / fly up · C fly down · Shift run · E talk / use · R hop off a ride · 1-6 hotbar · M map · B bag · Q quests · T words'}</p>
     <div class="row2" style="margin-top:18px"><button class="btn ghost" id="stNew">Start a brand-new game</button></div>`);
   b.querySelectorAll('.seg').forEach(s => s.querySelectorAll('button').forEach(x => x.onclick = () => { const k = s.dataset.k; S[k] = +x.dataset.v; s.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x)); save();
-    if (k === 'music') music.setOn(!!S.music); if (k === 'quality') { E.bloom.enabled = !!S.quality; E.Q.bloom = !!S.quality; } if (k === 'voice' && S.voice) speak('Spell Town'); if (k === 'pad') setPadMode(S.pad); if (k === 'web') webSetting(); }));
+    if (k === 'music') music.setOn(!!S.music); if (k === 'quality') { E.bloom.enabled = !!S.quality; E.Q.bloom = !!S.quality; } if (k === 'voice' && S.voice) speak('Spell Town'); if (k === 'pad') setPadMode(S.pad); if (k === 'web') webSetting(); if (k === 'bells') bellSetting(); }));
   b.querySelector('#stFile').onclick = saveFile;
   b.querySelector('#stNew').onclick = async () => { const c = await ask('Start a new speller?', `A brand-new speller starts with nothing. ${G.name} will be put away, and you can come back with Find my speller on the first screen.`, ['Start a new speller', 'Keep playing']); if (c === 0) { wipe(); location.reload(); } };
 }

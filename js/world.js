@@ -194,7 +194,7 @@ export async function buildWorld(E, progress = () => {}) {
     return info;
   }
   let seed = 11;
-  for (const L of LOTS) {
+  for (const L of LOTS) { if (L.fill) continue;
     const S2 = STREETS[L.st], f = frontage(S2, L.side, L.at, L.d);
     if (L.kind === 'cottage') { const c = Math.cos(f.ry), s = Math.sin(f.ry);   // built later by giving.js; keep its ground clear
       occupied.push({ x: f.x, z: f.z, hw: L.w / 2 + 1.5, hd: L.d / 2, c, s, r: Math.hypot(L.w, L.d) / 2 + 1.5 }); W.blockers.push({ x: f.x, z: f.z, hw: L.w / 2 + 0.2, hd: L.d / 2 + 0.2, c, s, h: 7 });
@@ -214,8 +214,10 @@ export async function buildWorld(E, progress = () => {}) {
         if (r > WALL_R - 8 && !inHarbor(f.x, f.z)) { at += 3; continue; }
         if (overlaps(f.x, f.z, w / 2, d / 2, c, s)) { at += 1.5; continue; }
         const o = { w, d, fl: 2 + ((R() * 2.6) | 0), col: PALETTE[(R() * PALETTE.length) | 0], roof: ROOFS[(R() * ROOFS.length) | 0] };
-        const info = placeBuilding(o, f.x, f.z, f.ry, { seed: seed++ });
-        if (R() < 0.12) W.doors.push({ id: 'house', kind: 'house', name: 'a house', x: info.door.x, z: info.door.z, ry: f.ry, seed });
+        const L = LOTS.find(l => l.fill && Math.hypot(l.fill[0] - f.x, l.fill[1] - f.z) < 1);      // a shop has moved into this house
+        const info = placeBuilding(L ? Object.assign({}, o, { id: L.id, fl: L.fl, col: L.col, roof: L.roof }) : o, f.x, f.z, f.ry, { seed: seed++, shop: L ? { awn: L.roof } : undefined });
+        if (L) { W.doors.push({ id: L.id, kind: L.kind, name: L.name, icon: L.icon, x: info.door.x, z: info.door.z, ry: f.ry }); if (info.sign) signsToMake.push({ L, pos: info.sign, ry: f.ry }); W.place(L.id, { name: L.name, x: info.door.x, z: info.door.z, icon: L.icon, kind: L.kind }); }
+        if (R() < 0.12 && !L) W.doors.push({ id: 'house', kind: 'house', name: 'a house', x: info.door.x, z: info.door.z, ry: f.ry, seed });
         at += w + 0.3 + (R() < 0.15 ? 3 : 0);
       } } }
   progress(0.45, 'Hanging the lanterns...');

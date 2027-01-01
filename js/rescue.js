@@ -75,6 +75,7 @@ const st = () => (G.flags.web = G.flags.web || { st: 'new', next: FIRST, saved: 
 const cur = () => CALLS.find(c => !st().saved.includes(c.id));
 const on = () => st().st === 'yes' && G.settings.web !== 0;
 const quiet = () => !busy && !scene && !SPELL.active && !T.T.on && !D.on && !P.locked && !GAMES.race_t && !document.querySelector('#panel.on, #fade.on, #crier.on') && !document.body.classList.contains('cine') && !document.hidden;
+export { stand, away, runway, quiet };
 export const rescueState = () => st().st;
 export const _scene = () => scene;                 // for tests
 

@@ -39,6 +39,12 @@ export const SFX = {
   hiss() { noise(0, 0.9, 0.16, 5200, 2600, 0.8); noise(0.12, 0.5, 0.08, 1400, 500, 2); for (let k = 0; k < 9; k++) noise(0.1 + k * 0.055, 0.03, 0.09, 2400 + (k % 3) * 500, 1200, 4); },
   skitter() { for (let k = 0; k < 16; k++) noise(k * 0.05 + (k % 3) * 0.012, 0.025, 0.07, 1500 + (k % 4) * 350, 700, 5); },
   snap(n = 0) { tone(1900 - n * 40, 0, 0.12, 'triangle', 0.07, 500); tone(2600, 0.02, 0.5, 'sine', 0.03, 3200); },
+  skybell() { [0, 0.9, 1.8].forEach((t, i) => { const f = [523, 659, 784][i]; tone(f, t, 2.6, 'sine', 0.13); tone(f * 2.76, t, 1.4, 'sine', 0.045); tone(f * 5.4, t, 0.5, 'sine', 0.02); tone(f / 2, t, 2.8, 'triangle', 0.05); }); },
+  clank(n = 0) { noise(0, 0.09, 0.22, 5200, 1500, 2); [1, 2.76, 5.4].forEach((k, i) => tone((340 + n * 26) * k, 0, 0.9 - i * 0.22, 'triangle', 0.09 / (i + 1))); for (let i = 0; i < 9; i++) noise(0.14 + i * 0.07 + Math.random() * 0.03, 0.04, 0.06, 4200, 2200, 6); },
+  chains() { for (let i = 0; i < 18; i++) { const t = i * 0.055 + Math.random() * 0.02; noise(t, 0.045, 0.1, 3200 + (i % 4) * 700, 1800, 7); if (i % 3 === 0) tone(700 + (i % 5) * 130, t, 0.18, 'triangle', 0.02); } },
+  dragon(k = 1) { noise(0, 1.7, 0.32, 420 * k, 90 * k, 0.7); noise(0.1, 1.3, 0.14, 1400 * k, 380 * k, 1.4); tone(150 * k, 0, 1.7, 'sawtooth', 0.085, 62 * k); tone(97 * k, 0.05, 1.8, 'sawtooth', 0.07, 44 * k); tone(228 * k, 0.1, 1.1, 'square', 0.018, 120 * k); },
+  rumble() { noise(0, 2.6, 0.3, 160, 50, 0.8); noise(0.2, 2.2, 0.08, 700, 200, 1.5); },
+  purr() { for (let i = 0; i < 22; i++) noise(i * 0.06, 0.05, 0.09, 190, 90, 1); tone(74, 0, 1.4, 'sine', 0.1, 80); [784, 988].forEach((f, i) => tone(f, 0.15 + i * 0.12, 0.7, 'sine', 0.035)); },
   roar() { noise(0, 1.2, 0.25, 200, 80, 0.6); tone(90, 0, 1.2, 'sawtooth', 0.07, 55); },
 };
 // a sound that cannot play must never stop the game

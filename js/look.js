@@ -184,7 +184,7 @@ export function dress(p, equip, ITEMS, scene) {
 // per-frame life for worn things: capes ripple, wings flap, halos spin, the rain-cloud rains
 export function animateWorn(p, dt, t, speed, flying) {
   const U = p.userData;
-  const back = U.worn.back; if (back) { if (back.cape) { const { geo, base } = back.cape, pp = geo.attributes.position; for (let i = 0; i < pp.count; i++) { const y = base[i * 3 + 1]; pp.setZ(i, base[i * 3 + 2] - Math.max(0, -y) * (0.15 + Math.min(1, speed / 8) * 0.55) + Math.sin(t * 6 + y * 8) * 0.02 * -y); } pp.needsUpdate = true; geo.computeVertexNormals(); }
+  const back = U.worn.back; if (back) { if (back.cape && back.cape.tick) back.cape.tick(dt, t, p, speed, flying, !!U.seated);
     if (back.wings) back.wings.forEach(([h, s]) => { h.rotation.y = s * (0.5 + Math.sin(t * (flying ? 14 : 3)) * (flying ? 0.6 : 0.2)); }); }
   const head = U.worn.head; if (head && head.spin) head.rotation.y = t;
   for (const k of ['head', 'face', 'back', 'neck']) { const w = U.worn[k]; if (!w) continue; if (w.tickWorn) w.tickWorn(dt, t); if (w.twinkle) w.twinkle.rotation.y += dt * 1.5; if (w.tassel) w.tassel.rotation.z = Math.sin(t * 5) * Math.min(0.5, speed * 0.08); }

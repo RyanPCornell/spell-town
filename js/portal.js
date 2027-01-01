@@ -29,7 +29,7 @@ export function portalCheck(x, z, dest) {
 
 function canOpen(free) {
   if (busy || SPELL.active || P.locked || document.body.classList.contains('cine')) return false;
-  if (!free && cur && cur.dest.stay) { toast('The portal of the Lantern Watch is already open. Walk into it!'); return false; }
+  if (!free && cur && cur.dest.stay) { toast('The rescue portal is already open. Walk into it!'); return false; }
   if (ROOM.room) { toast('Portals only open outdoors. Step outside first!'); return false; }
   if (P.flying) { toast('Land first, then open a portal. (C or ▼ to land.)'); return false; }
   if (P.mountDef && P.mountDef.water) { toast('Hop out of the boat first (R), then open a portal.'); return false; }

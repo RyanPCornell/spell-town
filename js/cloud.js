@@ -91,7 +91,7 @@ export async function startCloud() {
 }
 // while playing: if the game has been updated since this page was opened, offer it at a quiet moment
 export function offerUpdate() {
-  let no = false, on = false; const calm = () => !document.hidden && !asking && !document.querySelector('#panel.on, #talk.on, #fade.on, #webCard.on, .cv') && !/\b(spelling|cine|rescue)\b/.test(document.body.className);
+  let no = false, on = false; const calm = () => !document.hidden && !asking && !document.querySelector('#panel.on, #talk.on, #fade.on, #webCard.on, #bellCard.on, .cv') && !/\b(spelling|cine|rescue)\b/.test(document.body.className);
   const look = async () => { if (no || on || !calm() || !await behind(5000, 1200000) || !calm()) return; on = true;
     const i = await card('Spell Town has something new', 'There is a newer version of the town. It only takes a moment to open, and everything you have done is saved.', ['Open it now', 'Later']); on = false; if (i) { no = true; return; }
     save(true); await Promise.race([push(), new Promise(r => setTimeout(r, 5000))]); renew(); };

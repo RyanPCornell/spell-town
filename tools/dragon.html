@@ -1,0 +1,11 @@
+<!doctype html><meta charset="utf-8"><title>Dragon viewer (test page)</title><style>body{margin:0;overflow:hidden;background:#111}canvas{width:100vw;height:100vh;display:block}</style><canvas id="c"></canvas>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { makeEngine } from '../js/engine.js'; import { makeWyrm, KINDS } from '../js/wyrm.js';
+const E = makeEngine(document.querySelector('#c')); E.scene.background = new THREE.Color('#1c1a30'); E.scene.add(new THREE.HemisphereLight('#a8b0e0', '#2a2430', 1.4));
+const d = new THREE.DirectionalLight('#dfe4ff', 2.2); d.position.set(4, 8, 5); d.castShadow = true; d.shadow.mapSize.set(2048, 2048); Object.assign(d.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12 }); E.scene.add(d);
+const r = new THREE.PointLight('#ff9a50', 30, 14); r.position.set(-4, 2, -3); E.scene.add(r);
+const f = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshStandardMaterial({ color: '#2a3a34' })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; E.scene.add(f);
+const q = new URLSearchParams(location.search), t0 = performance.now(), w = await makeWyrm(q.get('kind') || 'ember', { lo: q.has('lo') }); E.scene.add(w.g); window.w = w; window.E = E; window.ms = performance.now() - t0; window.makeWyrm = makeWyrm; window.KINDS = KINDS;
+window.cam = (x, y, z, tx = 0, ty = 2, tz = 0) => { E.camera.position.set(x, y, z); E.camera.lookAt(tx, ty, tz); }; cam(7.5, 3.4, 8); window.list = [w]; E.onUpdate((dt, t) => list.forEach(x => x.tick(dt, t)));
+</script>

@@ -11,10 +11,11 @@ const fresh = () => ({
   pos: null, settings: { level: 0, peek: 1, music: 1, sfx: 1, voice: 1, quality: 1, pad: 1 },
 });
 export let G = fresh();
+let ready = false;      // nothing is ever written until this device's save has been read, so a page closed while loading cannot blank it
 let was = ''; const gist = () => JSON.stringify(Object.assign({}, G, { n: 0, seen: 0 }));   // what the save says, so writing the same thing twice is not a change
 const whole = s => Object.assign(fresh(), s, { settings: Object.assign(fresh().settings, s.settings || {}), stats: Object.assign(fresh().stats, s.stats || {}), equip: Object.assign(fresh().equip, s.equip || {}) });
 export function load() {
-  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) G = whole(s); was = gist(); } catch (e) {}
+  ready = true; try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1) G = whole(s); was = gist(); } catch (e) {}
   return G;
 }
 export const looksRight = s => !!(s && s.v === 1 && s.name && s.words && s.quests);
@@ -27,7 +28,7 @@ export const hasSave = () => { try { const s = JSON.parse(localStorage.getItem(S
 let tm = 0, told = null;
 export const onWrite = f => { told = f; };
 export function save(now, same) {   // same: writing down a copy that is already online, so it does not count as new
-  clearTimeout(tm);
+  clearTimeout(tm); if (!ready) return;
   const w = () => { const now2 = gist(); if (now2 === was) same = true; was = now2; if (!same) G.n = (G.n || 0) + 1; try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); } catch (e) {} if (!same && told) told(); };
   if (now) w(); else tm = setTimeout(w, 400);
 }

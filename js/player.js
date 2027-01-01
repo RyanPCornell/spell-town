@@ -40,6 +40,9 @@ export function makePlayer(E, W, avatar) {
   let pet = null, petPos = new THREE.Vector3(), petAir = false;
   P.setPet = id => { if (pet) { pet.removeFromParent(); pet = null; } const it = ITEMS[id]; if (!it) return; const f = PETS[it.pet]; if (!f) return; pet = f(it); scene.add(pet); petPos.copy(P.pos).add(new THREE.Vector3(1, 0, 1)); pet.position.copy(petPos); };
   // the mount
+  // in the saddle: knees apart and down, one leg on each side
+  const aQ = new THREE.Quaternion(), aP = new THREE.Quaternion(), aE = new THREE.Euler();
+  function astride() { const h = U.vrm.humanoid; root.updateWorldMatrix(true, false); avatar.updateWorldMatrix(true, true); for (const s of [1, -1]) { const b = h.getRawBoneNode(s > 0 ? 'leftUpperLeg' : 'rightUpperLeg'); if (!b) continue; b.parent.getWorldQuaternion(aP); const R = avatar.getWorldQuaternion(new THREE.Quaternion()); aQ.setFromEuler(aE.set(0.55, s * 0.95, 0, 'YXZ')); aQ.premultiply(R).multiply(R.invert()); b.quaternion.premultiply(aP.clone().invert().multiply(aQ).multiply(aP)); b.updateWorldMatrix(false, true); } }
   P.setMount = (id, quiet) => {
     if (P.mount) { P.mount.removeFromParent(); P.mount = null; P.mountDef = null; A.act = null; avatar.position.set(0, 0, 0); avatar.rotation.set(0, 0, 0); P.flying = false; document.body.classList.remove('flying'); }
     if (!id) { save(); return; }
@@ -122,7 +125,7 @@ export function makePlayer(E, W, avatar) {
 
     // animation
     const moving = P.speed > 0.4;
-    if (def) { A.act = def.sit === 'broom' || !def.stand ? 'Sitting_Idle_Loop' : 'Idle_Loop'; avatar.position.set(0, P.mount.seat - (def.stand ? 0 : 0.42) * P.scale, def.sit === 'ride' ? -0.15 : 0);
+    if (def) { A.act = def.sit === 'broom' || !def.stand ? 'Sitting_Idle_Loop' : 'Idle_Loop'; avatar.position.set(0, P.mount.seat - (def.stand ? 0 : def.sit === 'ride' ? 0.31 : 0.42) * P.scale, def.sit === 'ride' ? 0.16 : 0);
       P.mount.flying = P.flying; P.mount.tick(dt, t, P.speed); if (P.flying) { P.mount.rotation.x = -P.vy * 0.03; avatar.rotation.x = P.mount.rotation.x; } else { P.mount.rotation.x *= 0.9; avatar.rotation.x = P.mount.rotation.x; } }
     else if (P.swim) A.act = moving ? 'Swim_Fwd_Loop' : 'Swim_Idle_Loop';
     else if (P.air) A.act = 'Jump_Loop';
@@ -130,8 +133,8 @@ export function makePlayer(E, W, avatar) {
     else A.act = moving ? (P.speed > 7 ? 'Sprint_Loop' : P.speed > 3 ? 'Jog_Fwd_Loop' : 'Walk_Loop') : null;
     if (A.cast > 0) A.act = null;
     if (moving) A.dance = false;
-    avatar.tick(dt, t);
-    animateWorn(avatar, dt, t, P.speed, P.flying);
+    avatar.tick(dt, t); if (def && def.sit === 'ride') astride();
+    U.seated = !!(def && !def.stand); animateWorn(avatar, dt, t, P.speed, P.flying);
     if (!def && !P.air && moving && !P.swim) { stepT -= dt * P.speed; if (stepT < 0) { stepT = 1.6; SFX.step(); } }
     if (U.wandTip) { U.wandTip.getWorldPosition(wandLight.position); if (!(A.cast > 0)) { const dx = camera.position.x - P.pos.x, dz = camera.position.z - P.pos.z, L = Math.hypot(dx, dz) || 1; wandLight.position.set(P.pos.x + dx / L * 0.9, P.pos.y + 1.4 * P.scale, P.pos.z + dz / L * 0.9); } wandLight.intensity = A.cast > 0 ? 4 : 0.8; }  // the wand's glow, held low, would sit against the legs: between casts it softly lights you from the camera's side
 

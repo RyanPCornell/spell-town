@@ -66,7 +66,7 @@ body.touch #hudBR { bottom: auto; top: 64px; flex-direction: column; } body.touc
 #flyPad { position: absolute; right: max(26px, env(safe-area-inset-right)); bottom: 190px; display: none; flex-direction: column; gap: 8px; }
 #flyPad button { pointer-events: auto; width: 64px; height: 54px; border-radius: 14px; border: 1px solid rgba(111,232,216,.6); background: rgba(16,10,32,.7); color: var(--teal); font-size: 24px; }
 body.touch.flying #flyPad { display: flex; }
-#effects { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 90px; display: flex; flex-direction: column; gap: 6px; }
+#effects { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 8px; }
 #effects div { font: 600 14px 'Cinzel', serif; color: #fff; background: rgba(16,10,32,.7); border-radius: 20px; padding: 4px 12px; border: 1px solid rgba(180,140,255,.5); }
 
 /* toasts, banner, fade */
@@ -290,7 +290,7 @@ body.spelling #dpad, body.paneled #dpad, body.cine #dpad { display: none !import
 body.dbl #hud #dblChip { display: inline-block; }
 #dblChip b { display: inline-block; padding: 1px 8px; margin-right: 3px; border-radius: 12px; background: var(--gold); color: var(--ink); }
 #dblChip i { font-style: normal; color: var(--gold); margin-left: 5px; }
-body.dbl #effects { top: 138px; }
+
 #crier { position: fixed; left: 50%; top: 74px; z-index: 57; width: min(480px, 88vw); padding: 16px 24px 20px; border-radius: 18px; border: 2px solid var(--gold); background: linear-gradient(rgba(44,24,78,.97), rgba(18,11,36,.97)); color: #fff; text-align: center; font-size: 18px; line-height: 1.35; box-shadow: 0 14px 50px rgba(0,0,0,.6), 0 0 40px rgba(240,203,114,.3); transform: translate(-50%, -30px); opacity: 0; visibility: hidden; transition: opacity .4s, transform .5s cubic-bezier(.2,1.4,.4,1), visibility .4s; }
 #crier.on { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
 #crier p { margin: 8px 0; } #crier p b:not(.bee) { color: var(--gold); }
@@ -330,18 +330,29 @@ body.dbl #effects { top: 138px; }
 .cv-msg { min-height: 1.4em; margin-top: 8px; color: #ffcf9a; font-size: 18px; }
 
 /* the Lantern Watch: the horn's card, the reminder under the quest line, and the last page */
-#hud #webChip { display: none; margin-top: 8px; padding: 5px 14px 5px 6px; border-radius: 20px; border: 1px solid #b9c8ff; background: rgba(16,10,32,.86); color: #fff; font: 600 14px 'Cinzel', serif; cursor: pointer; box-shadow: 0 0 16px rgba(150,170,255,.45); white-space: nowrap; }
-body.web #hud #webChip { display: table; }
-#hud #webChip.calm { border-color: rgba(185,200,255,.35); box-shadow: none; font-size: 13px; opacity: .85; }
-#webChip b { display: inline-block; padding: 1px 8px; margin-right: 4px; border-radius: 12px; background: #dfe6ff; }
-#webCard { position: fixed; left: 50%; top: 74px; z-index: 57; width: min(500px, 90vw); padding: 18px 26px 20px; border-radius: 18px; border: 2px solid #b9c8ff; color: #fff; text-align: center; font-size: 18px; line-height: 1.35; box-shadow: 0 14px 50px rgba(0,0,0,.65), 0 0 40px rgba(150,170,255,.35); transform: translate(-50%, -30px); opacity: 0; visibility: hidden; transition: opacity .4s, transform .5s cubic-bezier(.2,1.3,.4,1), visibility .4s;
+#hud :is(#webChip, #bellChip) { display: none; margin-top: 8px; padding: 5px 14px 5px 6px; border-radius: 20px; border: 1px solid #b9c8ff; background: rgba(16,10,32,.86); color: #fff; font: 600 14px 'Cinzel', serif; cursor: pointer; box-shadow: 0 0 16px rgba(150,170,255,.45); white-space: nowrap; }
+body.web #hud #webChip, body.bells #hud #bellChip { display: table; }
+#hud :is(#webChip, #bellChip).calm { border-color: rgba(185,200,255,.35); box-shadow: none; font-size: 13px; opacity: .85; }
+:is(#webChip, #bellChip) b { display: inline-block; padding: 1px 8px; margin-right: 4px; border-radius: 12px; background: #dfe6ff; }
+:is(#webCard, #bellCard) { position: fixed; left: 50%; top: 74px; z-index: 57; width: min(500px, 90vw); padding: 18px 26px 20px; border-radius: 18px; border: 2px solid #b9c8ff; color: #fff; text-align: center; font-size: 18px; line-height: 1.35; box-shadow: 0 14px 50px rgba(0,0,0,.65), 0 0 40px rgba(150,170,255,.35); transform: translate(-50%, -30px); opacity: 0; visibility: hidden; transition: opacity .4s, transform .5s cubic-bezier(.2,1.3,.4,1), visibility .4s;
   background: repeating-radial-gradient(circle at 100% 0, transparent 0 26px, rgba(200,215,255,.09) 26px 27.5px), repeating-conic-gradient(from 180deg at 100% 0, rgba(200,215,255,.11) 0 .5deg, transparent .5deg 15deg), linear-gradient(rgba(30,28,62,.98), rgba(12,10,28,.98)); }
-#webCard.on { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
-#webCard p { margin: 8px 0; } #webCard p b:not(.bee) { color: var(--gold); }
-#webCard .wb-note { font-size: 16.5px; padding: 7px 12px; border-radius: 10px; background: rgba(150,170,255,.14); }
+:is(#webCard, #bellCard).on { opacity: 1; transform: translate(-50%, 0); visibility: visible; }
+:is(#webCard, #bellCard) p { margin: 8px 0; } :is(#webCard, #bellCard) p b:not(.bee) { color: var(--gold); }
+:is(#webCard, #bellCard) .wb-note { font-size: 16.5px; padding: 7px 12px; border-radius: 10px; background: rgba(150,170,255,.14); }
 .cr-h { font: 600 14px 'Cinzel', serif; letter-spacing: .14em; color: #c9d6ff; }
-#webCard .cr-t { font: 700 24px 'Cinzel', serif; margin-top: 6px; line-height: 1.2; }
-#webCard .row2 { justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+:is(#webCard, #bellCard) .cr-t { font: 700 24px 'Cinzel', serif; margin-top: 6px; line-height: 1.2; }
+:is(#webCard, #bellCard) .row2 { justify-content: center; margin-top: 12px; flex-wrap: wrap; }
 .wb-dots { display: flex; gap: 6px; align-items: center; justify-content: center; margin-top: 12px; font-size: 15px; color: #c9d6ff; }
 .wb-dots i { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(200,215,255,.6); } .wb-dots i.ok { background: #ffd36a; border-color: #fff4c8; box-shadow: 0 0 8px #ffd36a; } .wb-dots i.cur { box-shadow: 0 0 0 2px #b9c8ff; } .wb-dots span { margin-left: 6px; }
 .wb-end { text-align: center; } .wb-saved { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 14px; margin: 16px 0; text-align: left; font-size: 18px; }
+
+/* the Borrowing House: clocks for what is out on loan */
+#rentBox { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; cursor: pointer; pointer-events: auto; } #rentBox:empty { display: none; }
+#rentBox div { font: 600 14px 'Cinzel', serif; color: #fff; background: rgba(8,34,44,.86); border: 1px solid #6ac8d8; border-radius: 20px; padding: 5px 12px; white-space: nowrap; }
+#rentBox div.low { border-color: #ffb060; background: rgba(60,26,8,.88); }
+.set.rt { align-items: center; gap: 12px; flex-wrap: wrap; } .rt-b { display: flex; gap: 8px; flex-wrap: wrap; } .rt-b .btn { padding: 9px 16px; font-size: 15px; } .rt-b .btn:disabled { opacity: .5; }
+
+/* the Dragon Bells: warm gold and scales */
+#hud #bellChip { border-color: #ffd98a; box-shadow: 0 0 16px rgba(255,190,90,.45); background: rgba(34,18,12,.88); } #bellChip b { background: #ffe9b8; } #hud #bellChip.calm { border-color: rgba(255,217,138,.4); box-shadow: none; }
+#bellCard { border-color: #ffd07a; box-shadow: 0 14px 50px rgba(0,0,0,.65), 0 0 44px rgba(255,170,80,.35); background: radial-gradient(circle at 50% 0, transparent 13px, rgba(255,205,130,.1) 13px 14.5px, transparent 15px) 0 0 / 30px 20px, radial-gradient(circle at 50% 0, transparent 13px, rgba(255,205,130,.1) 13px 14.5px, transparent 15px) 15px 10px / 30px 20px, linear-gradient(rgba(66,26,22,.98), rgba(22,10,18,.98)); }
+#bellCard .cr-h { color: #ffdca0; } #bellCard .wb-note { background: rgba(255,190,110,.14); } .scale { display: inline-block; width: 15px; height: 18px; border-radius: 2px 60% 60% 60%; transform: rotate(45deg); margin-right: 7px; vertical-align: -3px; }

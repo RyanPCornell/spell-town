@@ -11,6 +11,8 @@ import { makeVRMPerson } from './vrm.js';
 import { ART } from './cfg.js';
 import { tint } from './look.js';
 import { G } from './save.js';
+import { ITEMS } from './items.js';
+import { MOUNTS, PETS } from './mounts.js';
 
 const O = new THREE.Vector3(0, 600, -340);   // where rooms are built
 let E, W, P, CB, saved = null;
@@ -42,6 +44,7 @@ const DEF = {
   fireworks:{ wares: ['rocket', 'box'], feat: ['tables'], wall: '#f4cfc0', floor: '#5a2a22', pal: ['#ff4a4a', '#ffd040', '#4ab0ff', '#7aff7a', '#ff8ad0'] },
   inn:      { home: true, wares: ['book'], feat: [], wall: '#ecd8bc', floor: '#6a4428', pal: ['#7a4aa8'] },
   nook:     { wares: ['pot', 'lantern', 'vase', 'box', 'basket'], feat: ['fire', 'tables', 'cats'], wall: '#f2dcc4', floor: '#7a5232', pal: ['#c84a5a', '#4a8ae8', '#e8a040', '#4ac070', '#8a4ad8'] },
+  rental:   { wares: ['hat', 'ball', 'lantern', 'box', 'orb', 'broom'], feat: ['menagerie', 'keys'], wall: '#cfe8e2', floor: '#6a4a32', pal: ['#e86a5a', '#3aa8b8', '#f0c050', '#8a6ad8', '#5ab87a'] },
   tackle:   { wares: ['can', 'box'], feat: ['nets'], wall: '#c4d4d4', floor: '#5a4a3a', pal: ['#3a6a7a', '#c8a060', '#8a3a2a', '#e8e0c8'] },
 };
 export const hasRoom = id => !!DEF[id];
@@ -387,6 +390,16 @@ function chandelier(R, x, h, z) {
 
 // ------------------------------------------------------------------ furniture and features (right-hand side of the room)
 const FEAT = {
+  // the Borrowing House: one of the rides on a slow turntable, and two small creatures waiting to be taken out
+  menagerie(R) { const { g, w } = R, x = w / 2 - 2.35, z = 0.2, pick = a => a[(Math.random() * a.length) | 0];
+    cy(g, 1.75, 1.85, 0.16, M('#3a2414'), x, 0.08, z, 40); const disc = cy(g, 1.68, 1.68, 0.05, M('#1f5a6a', { roughness: 0.6 }), x, 0.185, z, 40); add(g, new THREE.TorusGeometry(1.7, 0.035, 8, 48), M('#e8c060', { metalness: 0.8, roughness: 0.3 }), x, 0.2, z, 0, Math.PI / 2); disc;
+    const [id, s] = pick([['m_dragon', 0.56], ['m_unicorn', 0.72], ['m_hippogriff', 0.66], ['m_stag', 0.7], ['m_tortoise', 0.7]]), it = ITEMS[id], m = MOUNTS[it.mount].make(it), turn = new THREE.Group(); turn.position.set(x, 0.21, z); m.scale.multiplyScalar(s); turn.add(m); g.add(turn); R.tickers.push((dt, t) => { turn.rotation.y += dt * 0.22; m.tick && m.tick(dt, t, 0); });
+    R.lanterns.push(new THREE.Vector3(O.x + x - 0.6, O.y + 2.6, O.z + z)); R.solids.push({ x, z, hw: 1.7, hd: 1.7 });
+    const shy = ['pet_fox', 'pet_bunny', 'pet_dragon', 'pet_corgi', 'pet_tri', 'pet_mammoth', 'pet_alpaca']; for (const [pz, k] of [[-3.3, 0], [4.3, 1]]) { const px = w / 2 - 1.5, pt = ITEMS[shy.splice((Math.random() * shy.length) | 0, 1)[0]], p = PETS[pt.pet](pt); cy(g, 0.72, 0.62, 0.2, M('#b88a4a', { roughness: 0.95 }), px, 0.1, pz, 20); cy(g, 0.64, 0.64, 0.05, M(k ? '#c84a5a' : '#3a7ab8', { roughness: 1 }), px, 0.19, pz, 20);
+      const h = new THREE.Group(); h.position.set(px, 0.22, pz); h.rotation.y = -Math.PI / 2; h.add(p); g.add(h); R.tickers.push((dt, t) => p.tick && p.tick(dt, t, 0)); R.solids.push({ x: px, z: pz, hw: 0.65, hd: 0.65 }); } },
+  // rows of brass keys with paper tags, one for everything that is out
+  keys(R) { const { g, w, d } = R, b = new THREE.Group(); b.position.set(0, 2.15, -d / 2 + 0.1); g.add(b); bx(b, 3.3, 1.5, 0.06, M('#4a2c18'), 0, 0, 0); const br = M('#e8c060', { metalness: 0.85, roughness: 0.3 });
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 9; i++) { if ((i * 5 + j * 3) % 7 === 0) continue; const k = new THREE.Group(); k.position.set(-1.4 + i * 0.35, 0.5 - j * 0.46, 0.06); b.add(k); add(k, new THREE.TorusGeometry(0.05, 0.014, 6, 14), br, 0, 0, 0); bx(k, 0.02, 0.17, 0.015, br, 0, -0.13, 0); bx(k, 0.06, 0.02, 0.015, br, 0.03, -0.2, 0); bx(k, 0.1, 0.14, 0.008, M(R.def.pal[(i + j) % 5]), 0.09, -0.02, -0.01, 0); } },
   fire(R) { const { g, w } = R, x = w / 2 - 0.45, z = 0.5; const st = M('#8a7a78');
     bx(g, 0.6, 2.4, 2.4, st, x, 1.2, z); bx(g, 0.3, 1.1, 1.2, M('#140c08'), x - 0.18, 0.62, z); bx(g, 0.9, 0.14, 2.7, M('#4a2c18'), x - 0.1, 1.5, z);
     for (let i = 0; i < 3; i++) cy(g, 0.06, 0.06, 0.8, M('#5a3a1a'), x - 0.28, 0.22 + (i % 2) * 0.08, z - 0.2 + i * 0.2).rotation.z = Math.PI / 2;

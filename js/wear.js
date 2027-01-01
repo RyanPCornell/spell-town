@@ -4,6 +4,7 @@
 // Each MODELS[name](color, item) returns a Group; origins match look.js (head = top of the head,
 // face = between the eyes, back = upper back, neck = base of the neck).
 import * as THREE from 'three';
+import { capeGeometry, makeCloth } from './cloth.js';
 import { E, C, B, TO, CY, blob as sculptBlob, grp, furMat, featherWing, featherGeo, featherMat, placed, merged, membraneWing, strandGeo, paintTex, noise, cells, smooth, R } from './sculpt.js';
 import { glowTex } from './build.js';
 
@@ -109,8 +110,7 @@ export const MODELS = {
 
   // ------------------------------------------------------------------ back
   cape: (c, it) => {
-    const geo = new THREE.PlaneGeometry(0.46, 0.74, 10, 18); geo.translate(0, -0.37, 0);
-    const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), w = 1 + Math.max(0, -y) * 0.55; p.setX(i, x * w); p.setZ(i, Math.pow(Math.abs(x) / 0.23, 2) * 0.07 * (1 + y * 0.8) - Math.sin(x * 34) * 0.012 * Math.min(1, -y * 2.5) + (y > -0.05 ? 0.01 : 0)); } geo.computeVertexNormals();
+    const geo = capeGeometry();
     const glow = it && it.glow;
     const tex = paintTex(256, 512, (x, w, h) => { x.fillStyle = c; x.fillRect(0, 0, w, h); const gr = x.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(0,0,0,.35)'); gr.addColorStop(0.2, 'rgba(0,0,0,0)'); gr.addColorStop(0.8, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = gr; x.fillRect(0, 0, w, h);
       for (let k = 0; k < 7; k++) { const fx = w * (k + 0.5) / 7, g2 = x.createLinearGradient(fx - 18, 0, fx + 18, 0); g2.addColorStop(0, 'rgba(0,0,0,0)'); g2.addColorStop(0.5, 'rgba(255,255,255,.07)'); g2.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g2; x.fillRect(fx - 18, h * 0.15, 36, h); }
@@ -121,10 +121,10 @@ export const MODELS = {
     tex.wrapS = THREE.ClampToEdgeWrapping;
     const outer = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.75, sheen: 1, sheenColor: lighter(c, 1.8), sheenRoughness: 0.4, emissive: glow ? '#3aff8a' : it && it.web ? '#8aa8ff' : '#000', emissiveMap: glow || (it && it.web) ? tex : null, emissiveIntensity: glow ? 0.5 : it && it.web ? 0.35 : 0, side: THREE.BackSide }));
     const lining = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: glow ? '#1a3a2a' : /1a2a6a/.test(c) ? '#e8c050' : darker(c, 0.45), side: THREE.FrontSide, roughness: 0.4, sheen: 1, sheenColor: '#ffffff', sheenRoughness: 0.3 }));
-    const m = G(); m.add(outer, lining); m.position.set(0, 0.05, -0.02); m.rotation.x = 0.12; outer.castShadow = true;
+    const m = G(); m.add(outer, lining); outer.castShadow = true; outer.frustumCulled = lining.frustumCulled = false;
     const g = G(); g.add(m); blob(g, [CY([0, 0.04, 0.07], 0.02, 0.005, 0.003, goldC, { rot: [Math.PI / 2, 0, 0] }), TO([0, 0.04, 0.072], 0.02, 0.003, goldC, { rot: [Math.PI / 2, 0, 0] })], metal(), S({ cell: 0.0015, key: 'clasp' }));
     const cg = gem(glow ? '#5aff9a' : '#ff3a5a', 0.008); cg.position.set(0, 0.04, 0.078); g.add(cg);
-    g.cape = { geo, base: geo.attributes.position.array.slice() }; return g; },
+    g.cape = makeCloth(geo, m); return g; },
   capelet: c => { const g = G(); blob(g, [C([0, 0.04, 0.03], [0, -0.16, 0.03], 0.09, 0.2, c, { k: 0.02 }), C([0, 0.06, 0.03], [0, -0.2, 0.03], 0.075, 0.185, '#000', { sub: true, k: 0.01 }), B([0, -0.25, 0.03], [0.3, 0.07, 0.3], 0, '#000', { sub: true, k: 0.01 }), B([0, -0.05, 0.28], [0.3, 0.3, 0.13], 0, '#000', { sub: true, k: 0.02 })], satin(),
     S({ cell: 0.004, paint: (p, n, col) => { if (p.y < -0.155) col.set(goldC); if (Math.sin(Math.atan2(p.x, p.z - 0.03) * 18) > 0.85) col.multiplyScalar(0.85); }, key: 'capelet' + c })); return g; },
   fairywings: c => wingPair(c, 'fairy'), butterfly: c => wingPair(c, 'butterfly'), batwings: c => wingPair(c, 'bat'), feathers: c => wingPair(c, 'feather'), phoenix: c => wingPair(c, 'phoenix'),

@@ -38,6 +38,7 @@ export const NPCS = {
   mirabel:   { name: 'Madame Mirabel', short: 'Madame Mirabel', vrm: 'towns-f', tint: { top: '#5a2a9a', hair: '#1a1412' }, shop: 'wonder', title: 'Keeper of the Wonder Emporium' },
   starburst: { name: 'Hilde Starburst', short: 'Hilde', vrm: 'brack', tint: { top: '#b8282e' }, shop: 'fireworks', title: 'Fireworks-maker', scale: 1.15 },
   plum:      { name: 'Odette Plum', short: 'Mrs. Plum', vrm: 'grandma', tint: { top: '#7a3a5a', hair: '#e8e0d8' }, shop: 'nook', title: 'Keeper of the Cozy Nook', smile: 0.4 },
+  tabitha:   { name: 'Tabitha Turnabout', short: 'Tabitha', vrm: 'wexley', tint: { top: '#1f7a86', hair: '#c8623a' }, shop: 'rental', title: 'Keeper of the Borrowing House', smile: 0.4 },
   salt:      { name: 'Old Salt Marrow', short: 'Old Salt', vrm: 'towns-m', tint: { top: '#1a2a4a', hair: '#d8d8e0' }, shop: 'tackle', title: 'Fisher' },
   barnaby:   { name: 'Barnaby Hale', short: 'Barnaby', vrm: 'dad', tint: { top: '#4a7a3a', hair: '#a0442a' }, shop: 'stables', title: 'Stable-keeper' },
   wynn:      { name: 'Wynn Featherby', short: 'Wynn', vrm: 'stu-c', tint: { top: '#8a5a2a', hair: '#c8783a' }, shop: 'aerie', title: 'Hippogriff keeper', kid: true },
