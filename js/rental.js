@@ -1,4 +1,4 @@
-// The Borrowing House: nearly everything in town, for ten minutes of play, for a few Lumens and five words spelled right.
+// The Borrowing House: nearly everything in town, for five minutes of play, for a few Lumens and five words spelled right.
 // Saved in G.rent: { item id: { left (seconds of play), was (what she had on before), warned } }. The clock only runs while she is
 // free to enjoy the thing: it stops for spelling, talking, shopping, duels, rescues and a hidden tab.
 import { G, save } from './save.js';
@@ -14,7 +14,7 @@ import * as T from './talk.js';
 import { D } from './duel.js';
 import { burst } from './fx.js';
 
-const TIME = 600, LONGEST = 1800, MOST = 3, WORDS = 5;
+const TIME = 300, LONGEST = 900, MOST = 3, WORDS = 5;
 export const rentPrice = it => Math.max(2, Math.min(10, Math.round(2 + it.price / 90)));
 const canRent = it => !it.hidden && it.price > 0 && !consumable(it) && (it.type === 'mount' || it.type === 'pet' || it.type === 'wear' || it.type === 'wand' || (it.type === 'toy' && it.price >= 14));
 export const RENTABLE = ALL_ITEMS.filter(canRent).sort((a, b) => b.price - a.price);
@@ -60,7 +60,7 @@ let tab = 'Rides';
 export function openRent() {
   const draw2 = () => { const n = ids().length, k = NPCS.tabitha;
     const body = openPanel(`<div class="keeper"><div class="kn">${k.short}</div><div>${'Why buy when you can borrow? Take it out, have a marvelous time, and it comes home all by itself.'}</div></div><h2>The Borrowing House</h2>
-      <div class="sub">You have <span class="lumen"></span><b>${G.coins}</b> Lumens. Everything here is yours for <b>10 minutes</b> of play: a few Lumens, and <b>five words</b> spelled right. ${n ? `You have <b>${n} of ${MOST}</b> things out.` : `Up to ${MOST} things at once.`}</div>
+      <div class="sub">You have <span class="lumen"></span><b>${G.coins}</b> Lumens. Everything here is yours for <b>5 minutes</b> of play: a few Lumens, and <b>five words</b> spelled right. ${n ? `You have <b>${n} of ${MOST}</b> things out.` : `Up to ${MOST} things at once.`}</div>
       <div class="tabs">${TABS.map(([t, nm]) => `<button class="${t === tab ? 'on' : ''}" data-t="${t}">${nm}</button>`).join('')}</div>
       <div class="grid">${RENTABLE.filter(it => TYPE_TAB[it.type] === tab).map(row).join('')}</div>`);
     body.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw2(); });
@@ -73,17 +73,17 @@ async function pick(id) {
   if (rented(id)) { openMine(); return; }
   if (ids().length >= MOST) { SFX.wrong(); toast(`You have ${MOST} things out already. Return one first!`); openMine(); return; }
   if (G.coins < p) { SFX.wrong(); toast(`You need <b>${p - G.coins}</b> more Lumens. Spell words at any workplace to earn them!`); return; }
-  const c = await ask(`${it.icon} Rent the ${plain(it.name)}?`, `*${p} Lumens* and *five words* for *10 minutes*. The clock stops whenever you are spelling, talking or in a shop.`, ['Rent it', 'Not now']);
+  const c = await ask(`${it.icon} Rent the ${plain(it.name)}?`, `*${p} Lumens* and *five words* for *5 minutes*. The clock stops whenever you are spelling, talking or in a shop.`, ['Rent it', 'Not now']);
   if (c !== 0) { openRent(); return; }
   if (!await words(it, 'Rent')) { openRent(); return; }
   const slot = EQUIP_SLOT(it); R()[id] = { left: TIME, was: slot ? G.equip[slot] : null }; pay(p); addHot(id); G.stats.rented = (G.stats.rented || 0) + 1;
   if (slot === 'mount') { if (ROOM.room) toRide = id; else equip(id); } else if (slot && !isOn(id)) equip(id);
-  SFX.buy(); banner(plain(it.name), 'Yours for ten minutes', '#8fdcff', 3000);
+  SFX.buy(); banner(plain(it.name), 'Yours for five minutes', '#8fdcff', 3000);
   toast(slot === 'mount' && ROOM.room ? `${it.icon} It is waiting for you outside! Step out of the door to ride.` : it.type === 'toy' ? `${it.icon} It is in your quick slots and your bag. Have fun!` : `${it.icon} Have fun!`, 4600); save(); draw();
 }
 const pay = p => addCoins(-p);
 async function words(it, what) {
-  closePanel(); const r = await spellRound({ need: WORDS, title: `${it.icon} ${what} the ${plain(it.name)}`, scene: `Spell *five words* right and it is yours for ten minutes.` });
+  closePanel(); const r = await spellRound({ need: WORDS, title: `${it.icon} ${what} the ${plain(it.name)}`, scene: `Spell *five words* right and it is yours for five minutes.` });
   if (r.quit) { toast('No harm done. Nothing was charged.'); return false; } return true;
 }
 
@@ -91,11 +91,11 @@ async function words(it, what) {
 export function openMine() {
   const L = ids(); if (!L.length) { closePanel(); return; }
   const body = openPanel(`<h2>Your Rentals</h2><div class="sub">Each one goes back to the Borrowing House by itself when its time is up.</div>${L.map(id => { const it = ITEMS[id], r = R()[id], p = rentPrice(it), full = r.left + TIME > LONGEST;
-    return `<div class="set rt"><span>${it.icon} <b>${rich(it.name)}</b><br><small class="sub">${r.left > 0 ? clock(r.left) + ' left' : 'Time is up'}</small></span><span class="rt-b"><button class="btn" data-more="${id}" ${full ? 'disabled' : ''}>${full ? 'Plenty of time' : `10 more minutes · ${p} Lumens`}</button><button class="btn ghost" data-back="${id}">Return it</button></span></div>`; }).join('')}
+    return `<div class="set rt"><span>${it.icon} <b>${rich(it.name)}</b><br><small class="sub">${r.left > 0 ? clock(r.left) + ' left' : 'Time is up'}</small></span><span class="rt-b"><button class="btn" data-more="${id}" ${full ? 'disabled' : ''}>${full ? 'Plenty of time' : `5 more minutes · ${p} Lumens`}</button><button class="btn ghost" data-back="${id}">Return it</button></span></div>`; }).join('')}
     <p class="sub">More time costs the same as before: the Lumens and five more words.</p>`);
   body.querySelectorAll('[data-back]').forEach(b => b.onclick = () => { const id = b.dataset.back; if (P.flying && P.mountId === id) { toast('Land first, then you can return it.'); return; } back(id, true); openMine(); });
   body.querySelectorAll('[data-more]').forEach(b => b.onclick = async () => { const id = b.dataset.more, it = ITEMS[id], p = rentPrice(it);
     if (P.flying) { toast('Land first! It is hard to spell in the clouds.'); return; }
     if (G.coins < p) { SFX.wrong(); toast(`You need <b>${p - G.coins}</b> more Lumens.`); return; }
-    if (!await words(it, 'Keep') || !R()[id]) return; const r = R()[id]; r.left += TIME; delete r.warned; delete r.late; pay(p); SFX.buy(); toast(`${it.icon} Ten more minutes with the <b>${it.name}</b>!`); save(); draw(); });
+    if (!await words(it, 'Keep') || !R()[id]) return; const r = R()[id]; r.left += TIME; delete r.warned; delete r.late; pay(p); SFX.buy(); toast(`${it.icon} Five more minutes with the <b>${it.name}</b>!`); save(); draw(); });
 }

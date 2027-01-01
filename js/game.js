@@ -156,7 +156,7 @@ const CHAT = {
   folio: ['Shh. Not because of the books. Because of the cat.', 'A spellbook is just a book that has strong opinions.'],
   tock: ['Tick, tock! Everything in here moves. Even the things that should not.', 'The Wizard’s Kriegspiel set is for playing the Gargoyle. He is very proud. Beat him anyway.'],
   plum: ['A room is not a home until it has one thing in it that makes you smile. Start there.', 'Your room at the Inkpot Inn? Oh, a toadstool lamp, I think. And cushions. Everybody needs cushions.'],
-  tabitha: ['Everything in here has been around the world and come home again. Well, around the town.', 'The Moon Dragon likes to be back by bedtime. He has never once been late.', 'Ten minutes is longer than you think, if you spend it on something silly.'],
+  tabitha: ['Everything in here has been around the world and come home again. Well, around the town.', 'The Moon Dragon likes to be back by bedtime. He has never once been late.', 'Five minutes is longer than you think, if you spend it on something silly.'],
   whisker: ['Every creature here chose its own name. The toad chose “Duchess”.', 'A pet follows you everywhere. Even into the canal, if it is the otter.'],
   zephyr: ['The trick to a broom is not to steer it. You ask it nicely.', 'Fly the Broom Race Rings in Barnaby Meadows. Twelve rings, one clock, no mercy.'],
   mirabel: ['Welcome to the Wonder Emporium! Everything here does something {miraculous}, or at least something loud.', 'The Puzzle Box? Ah. Nobody knows what is inside. I do. I am not telling.'],
